@@ -47,13 +47,16 @@ const createFingerprint = ({ ip, page, userAgent }) => {
     return crypto.createHash('sha1').update(`${normalizedIp}|${normalizedPage}|${normalizedUa}`).digest('hex');
 };
 
-const isDuplicateEvent = (fingerprint) => {
+// A dedupe é por origem: o evento do servidor e o do navegador descrevem a mesma
+// visita, mas só o segundo traz fuso e horário local — os dois precisam passar
+// para que o registro no banco fique completo.
+const isDuplicateEvent = (dedupeKey) => {
     const now = Date.now();
-    const existing = dedupeCache.get(fingerprint);
+    const existing = dedupeCache.get(dedupeKey);
     if (existing && existing + config.analytics.dedupeWindowMs > now) {
         return true;
     }
-    dedupeCache.set(fingerprint, now);
+    dedupeCache.set(dedupeKey, now);
     return false;
 };
 
@@ -122,7 +125,8 @@ const enqueueVisitEvent = (eventPayload = {}) => {
     }
 
     const fingerprint = createFingerprint({ ...eventPayload, ip: ipAddress });
-    if (isDuplicateEvent(fingerprint)) {
+    const source = eventPayload.source || 'unknown';
+    if (isDuplicateEvent(`${fingerprint}:${source}`)) {
         return { accepted: false, reason: 'duplicate' };
     }
 
@@ -133,6 +137,7 @@ const enqueueVisitEvent = (eventPayload = {}) => {
         payload: {
             ...eventPayload,
             ip: ipAddress,
+            fingerprint,
             eventId: generateId()
         }
     };

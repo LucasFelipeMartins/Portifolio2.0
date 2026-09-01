@@ -1,5 +1,5 @@
 const analyticsQueue = require('../queues/analyticsQueue');
-const { getClientIp, isApiRequest, isStaticAssetRequest } = require('../utils/requestUtils');
+const { getClientIp, getGeoFromHeaders, isApiRequest, isStaticAssetRequest } = require('../utils/requestUtils');
 
 const analyticsMiddleware = (req, res, next) => {
     if (!isApiRequest(req.path || '') && !isStaticAssetRequest(req.path || '')) {
@@ -8,6 +8,7 @@ const analyticsMiddleware = (req, res, next) => {
             userAgent: req.headers['user-agent'],
             page: req.originalUrl || req.path || '/',
             referrer: req.headers.referer || null,
+            geoHints: getGeoFromHeaders(req),
             source: 'middleware'
         });
 

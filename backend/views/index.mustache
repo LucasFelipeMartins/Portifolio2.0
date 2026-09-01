@@ -83,30 +83,38 @@
         <section id="projetos" class="reveal">
             <h2 class="section-title" data-i18n="proj_title">Projetos em Destaque</h2>
             <div class="projects-grid">
-                <div class="project-card card-animated">
-                    <h3 class="project-title" data-i18n="proj_1_title">$ Ateliê</h3>
-                    <p class="exp-date" style="margin-bottom: 12px;" data-i18n="proj_1_det">Detalhes • 1 repositório</p>
-                    <p class="project-desc" data-i18n="proj_1_desc">Projeto de uma loja virtual para um ateliê de produtos artesanais, desenvolvido para facilitar o gerenciamento de clientes e vendas. A plataforma busca unir praticidade e identidade visual do ateliê, oferecendo uma experiência simples e organizada. Atualmente, o projeto ainda está em fase de desenvolvimento.</p>
-                    <div class="tags">
-                        <span class="tag" data-i18n="tag_html">Html</span>
-                        <span class="tag" data-i18n="tag_css">Css</span>
-                        <span class="tag" data-i18n="tag_typescript">TypeScript</span>
-                        <span class="tag" data-i18n="tag_node">Node.js</span>
-                        <span class="tag" data-i18n="tag_mongodb">MongoDB</span>
+                {{#featuredProjects}}
+                <article class="project-card card-animated">
+                    <div class="project-cover">
+                        <img src="{{image}}" alt="{{imageAlt}}" loading="lazy" width="1200" height="675">
                     </div>
-                </div>
-
-                <div class="project-card card-animated">
-                    <h3 class="project-title" data-i18n="proj_2_title">$ Projeto-EmComp</h3>
-                    <p class="exp-date" style="margin-bottom: 12px;" data-i18n="proj_2_det">Detalhes • 2 repositórios</p>
-                    <p class="project-desc" data-i18n="proj_2_desc">Projeto de uma loja virtual de roupas desenvolvido na Emcomp, com foco em um e-commerce moderno, responsivo e escalável. Fui responsável pela construção do front-end, priorizando desempenho, usabilidade e adaptação para diferentes dispositivos. O back-end ainda está em desenvolvimento, com previsão de integração completa em breve.</p>
-                    <div class="tags">
-                        <span class="tag" data-i18n="tag_react">React.js</span>
-                        <span class="tag" data-i18n="tag_typescript">TypeScript</span>
-                        <span class="tag" data-i18n="tag_mongodb">MongoDB</span>
-                        <span class="tag" data-i18n="tag_node">Node.js</span>
+                    <div class="project-card-body">
+                        <h3 class="project-title" data-i18n="{{titleKey}}">{{title}}</h3>
+                        <p class="exp-date" style="margin-bottom: 12px;" data-i18n="{{detailKey}}">{{detail}}</p>
+                        <p class="project-desc" data-i18n="{{descKey}}">{{description}}</p>
+                        <div class="tags">
+                            {{#tags}}
+                            <span class="tag" data-i18n="{{key}}">{{label}}</span>
+                            {{/tags}}
+                        </div>
+                        <div class="project-links">
+                            {{#liveUrl}}
+                            <a href="{{liveUrl}}" class="btn-link-project" target="_blank" rel="noopener noreferrer">
+                                <span data-i18n="proj_live">Ver ao vivo</span> <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                            </a>
+                            {{/liveUrl}}
+                            {{#repoUrl}}
+                            <a href="{{repoUrl}}" class="btn-link-project btn-link-ghost" target="_blank" rel="noopener noreferrer">
+                                <span data-i18n="proj_repo">Repositório</span> <i class="fa-brands fa-github"></i>
+                            </a>
+                            {{/repoUrl}}
+                        </div>
                     </div>
-                </div>
+                </article>
+                {{/featuredProjects}}
+            </div>
+            <div class="section-cta">
+                <a href="/projetos" class="btn btn-outline" data-i18n="proj_see_all">Ver todos os projetos</a>
             </div>
         </section>
 
@@ -204,8 +212,8 @@
                 </div>
 
                 <div class="tech-card card-animated">
-                    <i class="fas fa-fire"></i>
-                    <span data-i18n="tech_firebase">Firebase</span>
+                    <i class="fas fa-bolt"></i>
+                    <span data-i18n="tech_express">Express</span>
                 </div>
 
                 <div class="tech-card card-animated">

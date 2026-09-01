@@ -1,13 +1,25 @@
 const analyticsQueue = require('../queues/analyticsQueue');
-const { getClientIp } = require('../utils/requestUtils');
+const { getClientIp, getGeoFromHeaders } = require('../utils/requestUtils');
 
 const trackVisit = (req, res, next) => {
     try {
+        const body = req.body || {};
+
         const enqueueResult = analyticsQueue.enqueueVisitEvent({
             ip: getClientIp(req),
             userAgent: req.headers['user-agent'],
-            page: req.body?.page || req.headers.referer || req.originalUrl || '/',
-            referrer: req.body?.referrer || req.headers.referer || null,
+            page: body.page || req.headers.referer || req.originalUrl || '/',
+            referrer: body.referrer || req.headers.referer || null,
+            geoHints: getGeoFromHeaders(req),
+            // Fuso e horário local só o navegador sabe informar.
+            client: {
+                timezone: body.timezone,
+                localTime: body.localTime,
+                utcOffsetMinutes: body.utcOffsetMinutes,
+                language: body.language,
+                screen: body.screen,
+                viewport: body.viewport
+            },
             source: 'api'
         });
 

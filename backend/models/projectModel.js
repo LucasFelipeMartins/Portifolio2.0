@@ -6,6 +6,7 @@ const ProjectSchema = new mongoose.Schema({
     date: { type: String },
     tags: [{ type: String }],
     category: { type: String },
+    image: { type: String },
     status: { type: String },
     repo_url: { type: String },
     live_url: { type: String }

@@ -7,14 +7,25 @@ const errorHandler = require('./middlewares/errorHandler');
 const apiRoutes = require('./routes');
 const viewRoutes = require('./routes/viewRoutes');
 
+const allowedOrigins = (process.env.CORS_ORIGINS || '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+// Requisições do próprio site não passam por CORS; as de outras origens só são
+// liberadas se estiverem em CORS_ORIGINS.
+const corsOptions = {
+    origin: (origin, callback) => callback(null, !origin || allowedOrigins.includes(origin))
+};
+
 const app = express();
 
 app.engine('mustache', mustacheExpress(path.join(__dirname, 'views', 'partials'), '.mustache'));
 app.set('view engine', 'mustache');
 app.set('views', path.join(__dirname, 'views'));
 
-app.use(cors());
-app.use(express.json());
+app.use(cors(corsOptions));
+app.use(express.json({ limit: '32kb' }));
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 app.use(analyticsMiddleware);
 app.use('/', viewRoutes);

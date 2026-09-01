@@ -1,5 +1,7 @@
 {{> head}}
 <body>
+    <div class="mobile-menu-overlay" id="mobile-overlay"></div>
+
     {{> header}}
 
     <main class="container page-projetos">
@@ -31,6 +33,7 @@
                         <button class="filter-pill active" data-filter="all"><span data-i18n="stat_all">Todos os status</span></button>
                         <button class="filter-pill" data-filter="finished"><span data-i18n="stat_finished">Finalizados</span></button>
                         <button class="filter-pill" data-filter="production"><span data-i18n="stat_prod">Em produção</span></button>
+                        <button class="filter-pill" data-filter="progress"><span data-i18n="stat_progress">Em andamento</span></button>
                     </div>
                 </div>
             </section>

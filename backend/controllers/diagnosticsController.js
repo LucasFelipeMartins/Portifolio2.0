@@ -1,3 +1,4 @@
+const config = require('../config/env');
 const Project = require('../models/projectModel');
 const Book = require('../models/bookModel');
 const Post = require('../models/postModel');
@@ -15,7 +16,15 @@ const buildStats = async (Model) => {
     };
 };
 
+// O diagnóstico expõe amostras das coleções: é ferramenta de desenvolvimento e
+// fica indisponível em produção (e sempre na Vercel).
+const isDiagnosticsEnabled = () => config.nodeEnv === 'development' && !process.env.VERCEL;
+
 const getDatabaseSnapshot = async (req, res, next) => {
+    if (!isDiagnosticsEnabled()) {
+        return res.status(404).json({ error: 'Rota não encontrada.' });
+    }
+
     try {
         const [projectStats, bookStats, postStats] = await Promise.all([
             buildStats(Project),

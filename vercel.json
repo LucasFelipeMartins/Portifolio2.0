@@ -1,0 +1,22 @@
+{
+  "version": 2,
+  "builds": [
+    { "src": "frontend/**", "use": "@vercel/static" },
+    {
+      "src": "backend/server.js",
+      "use": "@vercel/node",
+      "config": { "includeFiles": ["backend/views/**"] }
+    }
+  ],
+  "routes": [
+    { "src": "/assets/(.*)", "dest": "/frontend/assets/$1" },
+    { "src": "/styles/(.*)", "dest": "/frontend/styles/$1" },
+    { "src": "/scripts/(.*)", "dest": "/frontend/scripts/$1" },
+    { "src": "/components/(.*)", "dest": "/frontend/components/$1" },
+    { "src": "/services/(.*)", "dest": "/frontend/services/$1" },
+    { "src": "/hooks/(.*)", "dest": "/frontend/hooks/$1" },
+    { "src": "/pages/(.*)", "dest": "/frontend/pages/$1" },
+    { "src": "/main.js", "dest": "/frontend/main.js" },
+    { "src": "/(.*)", "dest": "/backend/server.js" }
+  ]
+}

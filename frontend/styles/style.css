@@ -1951,4 +1951,165 @@ header.scrolled {
             }
         }
 
-        
+
+        /* ==================== CAPAS DOS PROJETOS ==================== */
+        .project-card {
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .project-cover {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            overflow: hidden;
+            background: #0b0b12;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .project-cover img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            transition: transform 0.6s ease;
+        }
+
+        .project-card:hover .project-cover img,
+        .project-card-full:hover .project-cover img {
+            transform: scale(1.04);
+        }
+
+        .project-card-body {
+            padding: 24px;
+            display: flex;
+            flex-direction: column;
+            flex: 1;
+        }
+
+        .project-card-body .project-desc {
+            flex: 1;
+        }
+
+        .project-card-body .tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .project-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: auto;
+        }
+
+        .project-links .btn-link-project {
+            align-self: auto;
+        }
+
+        .btn-link-ghost {
+            background: transparent;
+        }
+
+        .section-cta {
+            display: flex;
+            justify-content: center;
+            margin-top: 40px;
+        }
+
+        /* ==================== MENU MOBILE ==================== */
+        .mobile-menu-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(2px);
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+            z-index: 900;
+        }
+
+        .mobile-menu-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        body.menu-open {
+            overflow: hidden;
+        }
+
+        @media (max-width: 768px) {
+            /* As ações (tema, idioma e redes) entram dentro do menu, movidas pelo JS. */
+            .nav-links .nav-actions {
+                display: flex;
+                flex-wrap: wrap;
+                justify-content: center;
+                gap: 12px;
+                width: 100%;
+                margin-top: 8px;
+                padding: 24px 24px 4px;
+                border-top: 1px solid var(--border-color);
+            }
+
+            .nav-links .btn-lang {
+                order: -1;
+            }
+
+            /* Dentro do menu o seletor de idioma abre em linha, e não flutuando:
+               assim nunca é cortado pela rolagem do painel. */
+            .nav-links .dropdown {
+                width: 100%;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                gap: 8px;
+            }
+
+            .nav-links .dropdown-menu {
+                position: static;
+                display: none;
+                opacity: 1;
+                visibility: visible;
+                transform: none;
+                width: 100%;
+                max-width: 260px;
+                box-shadow: none;
+            }
+
+            .nav-links .dropdown.open .dropdown-menu {
+                display: flex;
+            }
+
+            .nav-links .dropdown-item {
+                justify-content: center;
+            }
+
+            .nav-links {
+                top: 100%;
+                max-height: calc(100vh - 140px);
+                overflow-y: auto;
+                z-index: 950;
+                gap: 4px;
+            }
+
+            .nav-links > a {
+                width: 100%;
+                text-align: center;
+                padding: 14px 24px;
+            }
+
+            /* No tema claro o painel do menu precisa acompanhar o fundo claro,
+               senão fica texto cinza sobre fundo quase preto. */
+            [data-theme="light"] .nav-links {
+                background: rgba(255, 255, 255, 0.98);
+                border-bottom: 1px solid var(--border-color);
+                box-shadow: 0 20px 40px rgba(0, 0, 0, 0.08);
+            }
+
+            [data-theme="light"] .mobile-menu-overlay {
+                background: rgba(15, 23, 42, 0.35);
+            }
+        }

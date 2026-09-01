@@ -1,30 +1,58 @@
-import { initTranslations } from '/components/i18n.js';
+import { initTranslations, applyTranslations, getLanguage, t } from '/components/i18n.js';
 import { contactService } from '/services/contactService.js';
 import { analyticsService } from '/services/analyticsService.js';
 import { projectsService } from '/services/projectsService.js';
 import { postsService } from '/services/postsService.js';
 import { booksService } from '/services/booksService.js';
 
+const MOBILE_QUERY = '(max-width: 768px)';
+
+/** Conteúdo vindo do banco nunca entra cru no innerHTML. */
+const escapeHtml = (value) => String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
+/** Só aceita http(s) ou caminho interno, para não abrir espaço a javascript:. */
+const safeUrl = (value) => {
+    const url = String(value ?? '').trim();
+    if (!url) return '';
+    if (/^https?:\/\//i.test(url) || url.startsWith('/')) {
+        return escapeHtml(url);
+    }
+    return '';
+};
+
+/** Reaplica as traduções em um trecho que acabou de ser renderizado. */
+const translateWithin = (root) => applyTranslations(getLanguage(), root);
+
 const initThemeToggle = () => {
     const toggle = document.getElementById('theme-toggle');
-    if (!toggle) return;
-
     const htmlElement = document.documentElement;
-    const icon = toggle.querySelector('i');
+
+    const syncIcon = (theme) => {
+        const icon = toggle?.querySelector('i');
+        if (!icon) return;
+        icon.classList.toggle('fa-sun', theme === 'light');
+        icon.classList.toggle('fa-moon', theme !== 'light');
+    };
 
     const setTheme = (theme) => {
         htmlElement.setAttribute('data-theme', theme);
-        if (icon) {
-            icon.classList.toggle('fa-sun', theme === 'light');
-            icon.classList.toggle('fa-moon', theme !== 'light');
+        syncIcon(theme);
+        try {
+            localStorage.setItem('theme', theme);
+        } catch (error) {
+            /* localStorage indisponível: o tema vale só para esta página */
         }
-        localStorage.setItem('theme', theme);
     };
 
-    const savedTheme = localStorage.getItem('theme');
-    if (savedTheme === 'light') {
-        setTheme('light');
-    }
+    // O tema salvo já foi aplicado no <head>; aqui só alinhamos o ícone.
+    syncIcon(htmlElement.getAttribute('data-theme'));
+
+    if (!toggle) return;
 
     toggle.addEventListener('click', () => {
         const nextTheme = htmlElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
@@ -38,7 +66,42 @@ const initHeaderScroll = () => {
 
     window.addEventListener('scroll', () => {
         header.classList.toggle('scrolled', window.scrollY > 50);
-    });
+    }, { passive: true });
+};
+
+/**
+ * No mobile o seletor de tema, o de idioma e as redes sociais ficam dentro do
+ * menu — no desktop voltam para a barra superior.
+ */
+const initResponsiveNavActions = () => {
+    const navLinks = document.querySelector('.nav-links');
+    const navActions = document.querySelector('.nav-actions');
+    if (!navLinks || !navActions) return;
+
+    const desktopParent = navActions.parentElement;
+    const desktopAnchor = navActions.nextElementSibling;
+    const mobileQuery = window.matchMedia(MOBILE_QUERY);
+
+    const sync = () => {
+        if (mobileQuery.matches) {
+            if (navActions.parentElement !== navLinks) {
+                navLinks.appendChild(navActions);
+            }
+            return;
+        }
+
+        if (navActions.parentElement !== desktopParent) {
+            desktopParent.insertBefore(navActions, desktopAnchor);
+        }
+    };
+
+    sync();
+
+    if (typeof mobileQuery.addEventListener === 'function') {
+        mobileQuery.addEventListener('change', sync);
+    } else if (typeof mobileQuery.addListener === 'function') {
+        mobileQuery.addListener(sync);
+    }
 };
 
 const initMobileMenu = () => {
@@ -46,8 +109,53 @@ const initMobileMenu = () => {
     const navLinks = document.querySelector('.nav-links');
     if (!mobileBtn || !navLinks) return;
 
-    mobileBtn.addEventListener('click', () => {
-        navLinks.classList.toggle('nav-active');
+    const overlay = document.getElementById('mobile-overlay');
+    const icon = mobileBtn.querySelector('i');
+
+    const setMenuState = (isOpen) => {
+        navLinks.classList.toggle('nav-active', isOpen);
+        overlay?.classList.toggle('active', isOpen);
+        document.body.classList.toggle('menu-open', isOpen);
+        mobileBtn.setAttribute('aria-expanded', String(isOpen));
+
+        if (icon) {
+            icon.classList.toggle('fa-bars', !isOpen);
+            icon.classList.toggle('fa-xmark', isOpen);
+        }
+
+        if (!isOpen) {
+            document.querySelector('.dropdown')?.classList.remove('open');
+        }
+    };
+
+    const closeMenu = () => setMenuState(false);
+
+    mobileBtn.setAttribute('aria-controls', 'main-header');
+    mobileBtn.setAttribute('aria-expanded', 'false');
+
+    mobileBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        setMenuState(!navLinks.classList.contains('nav-active'));
+    });
+
+    overlay?.addEventListener('click', closeMenu);
+
+    navLinks.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', () => {
+            // Os itens do dropdown de idioma não navegam, então não fecham o menu.
+            if (link.classList.contains('dropdown-item')) return;
+            closeMenu();
+        });
+    });
+
+    document.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            closeMenu();
+        }
+    });
+
+    window.matchMedia(MOBILE_QUERY).addEventListener?.('change', (event) => {
+        if (!event.matches) closeMenu();
     });
 };
 
@@ -55,18 +163,21 @@ const initScrollReveal = () => {
     const reveals = document.querySelectorAll('.reveal');
     if (!reveals.length) return;
 
-    const revealOnScroll = () => {
-        const windowHeight = window.innerHeight;
-        const elementVisible = 100;
-        reveals.forEach((element) => {
-            if (element.getBoundingClientRect().top < windowHeight - elementVisible) {
-                element.classList.add('active');
+    if (!('IntersectionObserver' in window)) {
+        reveals.forEach((element) => element.classList.add('active'));
+        return;
+    }
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('active');
+                observer.unobserve(entry.target);
             }
         });
-    };
+    }, { rootMargin: '0px 0px -100px 0px' });
 
-    window.addEventListener('scroll', revealOnScroll);
-    revealOnScroll();
+    reveals.forEach((element) => observer.observe(element));
 };
 
 const initExperienceAccordion = () => {
@@ -77,6 +188,32 @@ const initExperienceAccordion = () => {
             if (details && details.classList.contains('exp-details')) {
                 details.classList.toggle('open');
             }
+        });
+    });
+};
+
+const initShareButtons = () => {
+    const shareSection = document.querySelector('.share-section');
+    if (!shareSection) return;
+
+    const pageUrl = window.location.href;
+    const pageTitle = document.querySelector('.article-title')?.textContent?.trim() || document.title;
+
+    shareSection.querySelectorAll('.btn-share').forEach((button) => {
+        button.addEventListener('click', () => {
+            const iconClass = button.querySelector('i')?.className || '';
+
+            if (iconClass.includes('linkedin')) {
+                window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(pageUrl)}`, '_blank', 'noopener');
+                return;
+            }
+
+            if (iconClass.includes('twitter') || iconClass.includes('x-twitter')) {
+                window.open(`https://x.com/intent/tweet?url=${encodeURIComponent(pageUrl)}&text=${encodeURIComponent(pageTitle)}`, '_blank', 'noopener');
+                return;
+            }
+
+            navigator.clipboard?.writeText(pageUrl).then(() => alert(t('share_copied', 'Link copiado!')));
         });
     });
 };
@@ -147,29 +284,31 @@ const initContactForm = () => {
 
         const originalLabel = submitButton.innerHTML;
 
+        // form.name devolve o atributo name do <form>, não o campo. Por isso os
+        // campos são lidos pelo id — era o que deixava o nome sempre vazio.
         const formData = {
-            name: contactForm.name?.value?.trim() || '',
-            email: contactForm.email?.value?.trim() || '',
-            message: contactForm.message?.value?.trim() || '',
-            captchaToken: getCaptchaInput()?.value?.trim() || ''
+            name: contactForm.querySelector('#name')?.value.trim() || '',
+            email: contactForm.querySelector('#email')?.value.trim() || '',
+            message: contactForm.querySelector('#message')?.value.trim() || '',
+            captchaToken: getCaptchaInput()?.value.trim() || ''
         };
 
         if (!formData.captchaToken) {
-            alert('Confirme que você não é um robô.');
+            alert(t('form_captcha_required', 'Confirme que você não é um robô.'));
             return;
         }
 
-        submitButton.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Enviando...';
+        submitButton.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> ${t('form_sending', 'Enviando...')}`;
         submitButton.disabled = true;
 
         try {
             await contactService.sendMessage(formData);
-            alert('Sua mensagem foi enviada com sucesso! Entrarei em contato em breve.');
+            alert(t('form_success', 'Sua mensagem foi enviada com sucesso!'));
             contactForm.reset();
             window.resetContactCaptcha?.();
         } catch (error) {
             console.error('Erro na requisição:', error);
-            alert(error.message || 'Não foi possível conectar ao servidor.');
+            alert(error.message || t('form_error', 'Não foi possível conectar ao servidor.'));
             window.resetContactCaptcha?.();
         } finally {
             submitButton.innerHTML = originalLabel;
@@ -245,57 +384,83 @@ const setupProjectFilterEventListeners = () => {
     applyProjectFilters();
 };
 
+const buildProjectPreview = (project, slug) => {
+    const image = safeUrl(project.image);
+
+    if (image) {
+        return `
+                    <div class="project-cover">
+                        <img src="${image}" alt="${escapeHtml(project.title)}" loading="lazy">
+                    </div>`;
+    }
+
+    const tags = Array.isArray(project.tags) ? project.tags : [];
+    return `
+                    <div class="terminal-mockup">
+                        <div class="terminal-header">
+                            <span class="dot close"></span><span class="dot minimize"></span><span class="dot expand"></span>
+                        </div>
+                        <div class="terminal-body">
+                            <div class="cmd"><span class="prompt">~/projects/</span><span class="command">${escapeHtml(slug)}</span></div>
+                            <div class="tech-list"># stack tecnológica: <br> ${escapeHtml(tags.join(' · '))}</div>
+                        </div>
+                    </div>`;
+};
+
 const loadProjects = async () => {
     const projectsGrid = document.getElementById('projects-grid-main');
     if (!projectsGrid) return;
 
     try {
-        projectsGrid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">Carregando projetos...</p>';
+        projectsGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">${escapeHtml(t('proj_loading', 'Carregando projetos...'))}</p>`;
         const projects = await projectsService.fetchAll();
 
         projectsGrid.innerHTML = '';
 
         if (!projects.length) {
-            projectsGrid.innerHTML = '<p style="grid-column: 1/-1; text-align: center;">O banco está conectado, mas não há projetos.</p>';
+            projectsGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center;">${escapeHtml(t('proj_empty', 'Nenhum projeto cadastrado ainda.'))}</p>`;
             return;
         }
 
         projects.forEach((proj) => {
             const tagsArray = Array.isArray(proj.tags) ? proj.tags : [];
             const tagsHTML = tagsArray
-                .map((tag) => `<span class="tag" style="background: var(--primary); color: #fff; border: none;">${tag}</span>`)
+                .map((tag) => `<span class="tag" style="background: var(--primary); color: #fff; border: none;">${escapeHtml(tag)}</span>`)
                 .join('');
 
-            const slug = (proj.title || 'projeto').toLowerCase().replace(/\s/g, '-');
+            const slug = (proj.title || 'projeto').toLowerCase().replace(/\s+/g, '-');
+            const repoUrl = safeUrl(proj.repo_url);
+            const liveUrl = safeUrl(proj.live_url);
+
+            const linksHTML = [
+                liveUrl && `<a href="${liveUrl}" target="_blank" rel="noopener noreferrer" class="btn-link-project">
+                            <span data-i18n="proj_live">Ver ao vivo</span> <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                        </a>`,
+                repoUrl && `<a href="${repoUrl}" target="_blank" rel="noopener noreferrer" class="btn-link-project btn-link-ghost">
+                            <span data-i18n="proj_repo">Repositório</span> <i class="fa-brands fa-github"></i>
+                        </a>`
+            ].filter(Boolean).join('\n');
 
             const cardHTML = `
-                <div class="project-card-full reveal active" data-category="${proj.category || 'all'}" data-status="${proj.status || 'all'}">
-                    <div class="terminal-mockup">
-                        <div class="terminal-header">
-                            <span class="dot close"></span><span class="dot minimize"></span><span class="dot expand"></span>
-                        </div>
-                        <div class="terminal-body">
-                            <div class="cmd"><span class="prompt">~/projects/</span><span class="command">${slug}</span></div>
-                            <div class="tech-list"># stack tecnológica: <br> ${tagsArray.join(' · ')}</div>
-                        </div>
-                    </div>
+                <div class="project-card-full reveal active" data-category="${escapeHtml(proj.category || 'all')}" data-status="${escapeHtml(proj.status || 'all')}">
+                    ${buildProjectPreview(proj, slug)}
                     <div class="project-info">
-                        <h3>${proj.title}</h3>
+                        <h3>${escapeHtml(proj.title)}</h3>
+                        ${proj.date ? `<span class="project-date">${escapeHtml(proj.date)}</span>` : ''}
                         <div class="tags" style="margin-bottom: 15px; display: flex; gap: 5px; flex-wrap: wrap;">${tagsHTML}</div>
-                        <p class="project-desc">${proj.description}</p>
-                        <a href="${proj.repo_url || '#'}" target="_blank" class="btn-link-project">
-                            <span data-i18n="proj_view">Ver Projeto</span> <i class="fa-solid fa-arrow-right"></i>
-                        </a>
+                        <p class="project-desc">${escapeHtml(proj.description)}</p>
+                        <div class="project-links">${linksHTML}</div>
                     </div>
                 </div>`;
 
             projectsGrid.insertAdjacentHTML('beforeend', cardHTML);
         });
 
+        translateWithin(projectsGrid);
         setupProjectFilterEventListeners();
         applyProjectFilters();
     } catch (error) {
-        projectsGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ff4444;">Erro na API: ${error.message}</p>`;
+        projectsGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ff4444;">Erro na API: ${escapeHtml(error.message)}</p>`;
     }
 };
 
@@ -306,13 +471,14 @@ const loadBlogPosts = async () => {
 
     const renderHomeEmptyState = () => {
         if (homeLatestPost) {
-            homeLatestPost.innerHTML = '<p class="exp-date" data-i18n="home_blog_empty">Ainda não existe nenhum post. O blog está em construção.</p>';
+            homeLatestPost.innerHTML = `<p class="exp-date" data-i18n="home_blog_empty">${escapeHtml(t('home_blog_empty', 'O blog está em construção.'))}</p>`;
+            translateWithin(homeLatestPost);
         }
     };
 
     try {
         if (blogContainer) {
-            blogContainer.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Carregando...</p>';
+            blogContainer.innerHTML = `<p style="text-align: center; color: var(--text-muted);">${escapeHtml(t('blog_loading', 'Carregando...'))}</p>`;
         }
 
         const posts = await postsService.fetchAll();
@@ -323,7 +489,7 @@ const loadBlogPosts = async () => {
 
         if (!posts.length) {
             if (blogContainer) {
-                blogContainer.innerHTML = '<p style="text-align: center; color: var(--text-muted);">Página em construção...</p>';
+                blogContainer.innerHTML = `<p style="text-align: center; color: var(--text-muted);">${escapeHtml(t('blog_empty', 'Página em construção...'))}</p>`;
             }
             renderHomeEmptyState();
             return;
@@ -331,34 +497,35 @@ const loadBlogPosts = async () => {
 
         if (homeLatestPost) {
             const latest = posts[0];
-            const displayDate = latest.date || 'Data não informada';
+            const displayDate = latest.date || t('blog_no_date', 'Data não informada');
             homeLatestPost.innerHTML = `
-                <h3 style="font-size: 1.1rem; color: var(--text-light);">${latest.title}</h3>
-                <p class="exp-date">${displayDate}</p>
-                <a href="${latest.url}" class="btn-link-project" target="_blank" rel="noopener">
-                    <span>Ler post</span> <i class="fa-solid fa-arrow-right"></i>
+                <h3 style="font-size: 1.1rem; color: var(--text-light);">${escapeHtml(latest.title)}</h3>
+                <p class="exp-date">${escapeHtml(displayDate)}</p>
+                <a href="${safeUrl(latest.url) || '#'}" class="btn-link-project" target="_blank" rel="noopener noreferrer">
+                    <span data-i18n="blog_read">Ler post</span> <i class="fa-solid fa-arrow-right"></i>
                 </a>
             `;
+            translateWithin(homeLatestPost);
         }
 
         if (blogContainer) {
             posts.forEach((post) => {
-                const displayDate = post.date || 'Data não informada';
-                const tagsHTML = (post.tags || []).map((tag) => `<span class="tag">${tag}</span>`).join('');
+                const displayDate = post.date || t('blog_no_date', 'Data não informada');
+                const tagsHTML = (post.tags || []).map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join('');
 
                 const postHTML = `
-                    <article class="blog-card reveal active" data-id="${post._id}">
-                        <a href="${post.url}" class="blog-card-link">
+                    <article class="blog-card reveal active" data-id="${escapeHtml(post._id)}">
+                        <a href="${safeUrl(post.url) || '#'}" class="blog-card-link">
                             <div class="blog-meta">
-                                <span class="blog-date"><i class="fa-regular fa-calendar"></i> ${displayDate}</span>
+                                <span class="blog-date"><i class="fa-regular fa-calendar"></i> ${escapeHtml(displayDate)}</span>
                             </div>
-                            <h2 class="blog-title">${post.title}</h2>
-                            <p class="blog-desc">${post.description}</p>
+                            <h2 class="blog-title">${escapeHtml(post.title)}</h2>
+                            <p class="blog-desc">${escapeHtml(post.description)}</p>
                             <div class="blog-footer-meta">
                                 <div class="tags">${tagsHTML}</div>
                                 <div class="blog-stats">
-                                    <span><i class="fa-regular fa-clock"></i> ${post.read_time || '3 min'}</span>
-                                    <span class="view-count"><i class="fa-regular fa-eye"></i> ${post.views || 0}</span>
+                                    <span><i class="fa-regular fa-clock"></i> ${escapeHtml(post.read_time || '3 min')}</span>
+                                    <span class="view-count"><i class="fa-regular fa-eye"></i> ${escapeHtml(post.views || 0)}</span>
                                 </div>
                             </div>
                         </a>
@@ -367,6 +534,8 @@ const loadBlogPosts = async () => {
 
                 blogContainer.insertAdjacentHTML('beforeend', postHTML);
             });
+
+            translateWithin(blogContainer);
 
             blogContainer.querySelectorAll('.blog-card-link').forEach((link) => {
                 link.addEventListener('click', function () {
@@ -447,41 +616,43 @@ const loadBooks = async () => {
     if (!booksGrid) return;
 
     try {
-        booksGrid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">Carregando estante...</p>';
+        booksGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">${escapeHtml(t('books_loading', 'Carregando estante...'))}</p>`;
         const books = await booksService.fetchAll();
 
         booksGrid.innerHTML = '';
 
         if (!books.length) {
-            booksGrid.innerHTML = '<p style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">Nenhum livro cadastrado.</p>';
+            booksGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: var(--text-muted);">${escapeHtml(t('books_empty', 'Nenhum livro cadastrado ainda.'))}</p>`;
             initBookFilters();
             return;
         }
 
         books.forEach((book) => {
             const statusMap = {
-                lido: { label: 'Lido', className: 'status-lido' },
-                lendo: { label: 'Lendo', className: 'status-lendo' },
-                quero: { label: 'Quero Ler', className: 'status-quero' }
+                lido: { label: t('stat_read', 'Lido'), className: 'status-lido' },
+                lendo: { label: t('stat_reading', 'Lendo'), className: 'status-lendo' },
+                quero: { label: t('stat_want', 'Quero Ler'), className: 'status-quero' }
             };
 
-            const statusInfo = statusMap[book.status] || { label: book.status, className: '' };
+            const statusInfo = statusMap[book.status] || { label: book.status || '', className: '' };
+            const cover = safeUrl(book.image);
+            const amazonLink = safeUrl(book.amazon_link);
 
             const bookHTML = `
-                <div class="book-card card-animated" data-category="${book.category}" data-status="${book.status}">
+                <div class="book-card card-animated" data-category="${escapeHtml(book.category || 'all')}" data-status="${escapeHtml(book.status || 'all')}">
                     <div class="book-cover">
-                        <img src="${book.image}" alt="${book.title}">
+                        ${cover ? `<img src="${cover}" alt="${escapeHtml(book.title)}" loading="lazy">` : ''}
                     </div>
                     <div class="book-info">
-                        <h3>${book.title}</h3>
-                        <p class="book-author">${book.author}</p>
+                        <h3>${escapeHtml(book.title)}</h3>
+                        <p class="book-author">${escapeHtml(book.author)}</p>
                         <div class="book-tags">
-                            <span class="tag">${book.category}</span>
-                            <span class="tag tag-status ${statusInfo.className}">${statusInfo.label}</span>
+                            <span class="tag">${escapeHtml(book.category || '')}</span>
+                            <span class="tag tag-status ${statusInfo.className}">${escapeHtml(statusInfo.label)}</span>
                         </div>
-                        <a href="${book.amazon_link}" target="_blank" class="btn btn-outline book-btn">
+                        ${amazonLink ? `<a href="${amazonLink}" target="_blank" rel="noopener noreferrer" class="btn btn-outline book-btn">
                             <i class="fa-brands fa-amazon"></i> <span data-i18n="btn_amazon">Amazon</span>
-                        </a>
+                        </a>` : ''}
                     </div>
                 </div>
             `;
@@ -489,10 +660,11 @@ const loadBooks = async () => {
             booksGrid.insertAdjacentHTML('beforeend', bookHTML);
         });
 
+        translateWithin(booksGrid);
         initBookFilters();
     } catch (error) {
         console.error('Erro ao carregar livros:', error);
-        booksGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ff4444;">Erro ao carregar livros: ${error.message}</p>`;
+        booksGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ff4444;">Erro ao carregar livros: ${escapeHtml(error.message)}</p>`;
     }
 };
 
@@ -500,9 +672,11 @@ document.addEventListener('DOMContentLoaded', () => {
     initTranslations();
     initThemeToggle();
     initHeaderScroll();
+    initResponsiveNavActions();
     initMobileMenu();
     initScrollReveal();
     initExperienceAccordion();
+    initShareButtons();
     initContactForm();
     loadProjects();
     loadBlogPosts();
