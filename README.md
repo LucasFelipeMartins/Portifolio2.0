@@ -55,6 +55,24 @@ e-mail. O site sobe em http://localhost:3000.
 Se o MongoDB estiver fora do ar, o site continua no ar: a página de projetos cai numa
 lista local de projetos reais e as demais seções mostram o estado vazio.
 
+### Populando os projetos
+
+O banco é a fonte da verdade: **sempre que a coleção `Projects` tiver ao menos um
+documento, é ela que aparece na página** — a lista local em
+`frontend/services/projectsService.js` só entra quando a coleção está vazia ou o banco
+está inacessível. Para gravar a lista completa no MongoDB:
+
+```bash
+npm run seed:projects              # insere os que faltam e atualiza os existentes
+npm run seed:projects -- --dry-run # mostra o que faria, sem gravar nada
+npm run seed:projects -- --replace # apaga a coleção e insere só a lista do script
+```
+
+O casamento é feito por `title`, então rodar duas vezes não duplica nada. Sem
+`--replace`, projetos antigos que não estão na lista continuam no banco — e o script
+avisa quais são. Depois disso, edite os projetos direto no MongoDB (Atlas ou Compass):
+a lista do script é só o ponto de partida.
+
 ## Variáveis de ambiente
 
 | Variável | Obrigatória | Para quê |

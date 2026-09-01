@@ -52,6 +52,17 @@ const FALLBACK_PROJECTS = [
         live_url: 'https://pagina-vendedora.vercel.app'
     },
     {
+        title: 'E-commerce de Roupas — EMCOMP',
+        description: 'Loja virtual de roupas construída na EMCOMP, a empresa júnior do IF Sudeste MG, com foco na experiência de compra e na gestão completa do sistema. Front-end em React.js com TailwindCSS e APIs REST em Node.js com Adonis sobre PostgreSQL, cobrindo cadastro de clientes, login, carrinho e filtros por categoria, preço e tamanho.',
+        date: '2025 - 2026',
+        tags: ['React.js', 'TailwindCSS', 'Node.js', 'Adonis', 'PostgreSQL'],
+        category: 'fullstack',
+        status: 'progress',
+        image: '/assets/img/projects/emcomp.svg',
+        repo_url: '',
+        live_url: ''
+    },
+    {
         title: 'Plataforma Ryse (TCC)',
         description: 'Trabalho de conclusão de curso: uma plataforma que unifica gestão de exames médicos, planos nutricionais e fichas de treino. O diferencial arquitetural é a gestão híbrida — um motor de regras de IA gera a pré-análise e o profissional humano valida. Esta etapa entregou a modelagem completa: diagramas de classes, casos de uso, atividades, máquina de estados e implantação, além dos protótipos de interface e das métricas de esforço.',
         date: '2026',
