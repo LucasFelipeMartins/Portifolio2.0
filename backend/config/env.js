@@ -38,6 +38,10 @@ const config = {
             minimumScore: parseFloat(process.env.RECAPTCHA_MIN_SCORE ?? '0.5')
         }
     },
+    admin: {
+        // Chave das rotas que cadastram e removem certificados.
+        token: (process.env.ADMIN_TOKEN || '').trim()
+    },
     analytics: {
         rateLimit: {
             windowMs: parseInt(process.env.ANALYTICS_RATE_WINDOW_MS ?? '60000', 10),
@@ -72,6 +76,12 @@ if (!config.email.from || !config.email.from.includes('@')) {
 
 if (!config.security.captcha.siteKey || !config.security.captcha.secretKey) {
     console.warn('⚠️  RECAPTCHA_SITE_KEY ou RECAPTCHA_SECRET_KEY não foram definidos. O formulário de contato permanecerá bloqueado.');
+}
+
+if (!config.admin.token) {
+    console.warn('⚠️  ADMIN_TOKEN não foi definido. O cadastro de certificados ficará desativado.');
+} else if (config.admin.token.length < 16) {
+    console.warn('⚠️  ADMIN_TOKEN tem menos de 16 caracteres. Use uma chave longa e aleatória.');
 }
 
 module.exports = config;

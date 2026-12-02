@@ -1,0 +1,165 @@
+{{> head}}
+<body>
+    <div class="mobile-menu-overlay" id="mobile-overlay"></div>
+
+    {{> header}}
+
+    <main class="container page-certificados">
+        <div class="page-header reveal">
+            <div class="breadcrumb">
+                <a href="/" data-i18n="nav_home">{{certificatesPage.breadcrumbHome}}</a>
+                <i class="fa-solid fa-chevron-right"></i>
+                <span class="active" data-i18n="nav_certificates">{{certificatesPage.title}}</span>
+            </div>
+            <h1 class="page-title" data-i18n="page_cert_title">{{certificatesPage.title}}</h1>
+            <p class="page-subtitle" data-i18n="page_cert_sub">{{certificatesPage.subtitle}}</p>
+        </div>
+
+        <!-- Só aparece com ?admin na URL; as rotas de escrita exigem a chave ADMIN_TOKEN. -->
+        <section class="cert-admin-bar" id="cert-admin-bar" hidden>
+            <div class="cert-admin-info">
+                <i class="fa-solid fa-lock"></i>
+                <span data-i18n="cert_admin_mode">Modo administrador</span>
+            </div>
+            <div class="cert-admin-actions">
+                <label class="visually-hidden" for="cert-admin-key" data-i18n="cert_admin_key">Chave de administrador</label>
+                <input type="password" id="cert-admin-key" class="form-control" placeholder="Chave de administrador" data-i18n-placeholder="cert_admin_key" autocomplete="current-password">
+                <button type="button" class="btn btn-solid" id="cert-add-btn">
+                    <i class="fa-solid fa-plus"></i> <span data-i18n="cert_add">Adicionar certificado</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="cert-admin-exit">
+                    <span data-i18n="cert_admin_exit">Sair</span>
+                </button>
+            </div>
+        </section>
+
+        <section class="filters-section reveal stagger-1" id="cert-filters" hidden>
+            <div class="filter-group">
+                <h4 data-i18n="cert_filter_type">Certificado de</h4>
+                <div class="filter-pills" id="cert-filter-pills"></div>
+            </div>
+        </section>
+
+        <div class="cert-grid" id="cert-grid" aria-live="polite">
+            <div class="cert-state">
+                <i class="fa-solid fa-spinner fa-spin fa-2x"></i>
+                <p data-i18n="cert_loading">{{certificatesPage.loadingText}}</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Visualização ampliada -->
+    <dialog class="modal cert-viewer" id="cert-viewer" aria-labelledby="cert-viewer-title">
+        <div class="modal-content">
+            <button type="button" class="modal-close" data-close-modal aria-label="Fechar" data-i18n-aria="cert_close">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <div class="cert-viewer-layout">
+                <div class="cert-viewer-image">
+                    <img id="cert-viewer-img" alt="">
+                </div>
+                <div class="cert-viewer-details">
+                    <span class="tag cert-subject" id="cert-viewer-subject"></span>
+                    <h2 id="cert-viewer-title"></h2>
+                    <dl class="cert-details-list">
+                        <div>
+                            <dt data-i18n="cert_issuer">Instituição</dt>
+                            <dd id="cert-viewer-issuer"></dd>
+                        </div>
+                        <div>
+                            <dt data-i18n="cert_issued">Emitido em</dt>
+                            <dd id="cert-viewer-date"></dd>
+                        </div>
+                        <div id="cert-viewer-code-row">
+                            <dt data-i18n="cert_code">Código</dt>
+                            <dd class="cert-code">
+                                <code id="cert-viewer-code"></code>
+                                <button type="button" class="cert-copy" id="cert-viewer-copy" title="Copiar código" data-i18n-title="cert_copy">
+                                    <i class="fa-regular fa-copy"></i>
+                                </button>
+                            </dd>
+                        </div>
+                    </dl>
+                    <a href="#" class="btn-link-project" id="cert-viewer-link" target="_blank" rel="noopener noreferrer">
+                        <span data-i18n="cert_verify">Verificar autenticidade</span> <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <!-- Cadastro (modo administrador) -->
+    <dialog class="modal cert-form-modal" id="cert-form-modal" aria-labelledby="cert-form-title">
+        <div class="modal-content">
+            <button type="button" class="modal-close" data-close-modal aria-label="Fechar" data-i18n-aria="cert_close">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+            <h2 class="cert-form-heading" id="cert-form-title" data-i18n="cert_form_title">Novo certificado</h2>
+
+            <form id="cert-form" novalidate>
+                <div class="form-group">
+                    <span class="form-label" data-i18n="cert_form_image">Imagem do certificado</span>
+                    <label class="cert-dropzone" id="cert-dropzone" for="cert-image">
+                        <img id="cert-image-preview" alt="" hidden>
+                        <span class="cert-dropzone-hint" id="cert-dropzone-hint">
+                            <i class="fa-regular fa-image"></i>
+                            <span data-i18n="cert_form_image_hint">Clique ou arraste a imagem aqui</span>
+                            <small>JPG, PNG ou WebP</small>
+                        </span>
+                    </label>
+                    <input type="file" id="cert-image" class="visually-hidden" accept="image/png,image/jpeg,image/webp">
+                </div>
+
+                <div class="form-grid">
+                    <div class="form-group form-group-full">
+                        <label for="cert-title" data-i18n="cert_form_name">Nome do certificado</label>
+                        <input type="text" id="cert-title" name="title" class="form-control" maxlength="160" required placeholder="Ex.: Node.js: APIs REST com Express" data-i18n-placeholder="cert_form_name_ph">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cert-subject" data-i18n="cert_form_subject">Certificado de</label>
+                        <input type="text" id="cert-subject" name="subject" class="form-control" maxlength="120" required list="cert-subject-options" placeholder="Ex.: Conclusão de curso" data-i18n-placeholder="cert_form_subject_ph">
+                        <datalist id="cert-subject-options"></datalist>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cert-issuer" data-i18n="cert_form_issuer">Instituição</label>
+                        <input type="text" id="cert-issuer" name="issuer" class="form-control" maxlength="120" required placeholder="Ex.: Alura, Udemy" data-i18n-placeholder="cert_form_issuer_ph">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cert-date" data-i18n="cert_form_date">Data de emissão</label>
+                        <input type="date" id="cert-date" name="issuedAt" class="form-control" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="cert-code">
+                            <span data-i18n="cert_form_code">Código do certificado</span>
+                            <span class="form-optional" data-i18n="cert_form_optional">(opcional)</span>
+                        </label>
+                        <input type="text" id="cert-code" name="code" class="form-control" maxlength="120" placeholder="Ex.: 3f1c-a9b2-77de" data-i18n-placeholder="cert_form_code_ph">
+                    </div>
+
+                    <div class="form-group form-group-full">
+                        <label for="cert-url">
+                            <span data-i18n="cert_form_url">Link de verificação</span>
+                            <span class="form-optional" data-i18n="cert_form_optional">(opcional)</span>
+                        </label>
+                        <input type="url" id="cert-url" name="url" class="form-control" maxlength="500" placeholder="https://" data-i18n-placeholder="cert_form_url_ph">
+                    </div>
+                </div>
+
+                <p class="form-feedback" id="cert-form-feedback" role="alert" hidden></p>
+
+                <div class="form-actions">
+                    <button type="button" class="btn btn-outline" data-close-modal data-i18n="cert_form_cancel">Cancelar</button>
+                    <button type="submit" class="btn btn-solid" id="cert-form-submit" data-i18n="cert_form_save">Salvar certificado</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    {{> footer}}
+    {{> scripts}}
+</body>
+</html>

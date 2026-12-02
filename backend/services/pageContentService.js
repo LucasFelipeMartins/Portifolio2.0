@@ -27,6 +27,7 @@ const siteMeta = {
                 links: [
                     { href: '/', label: 'Início', dataKey: 'nav_home' },
                     { href: '/projetos', label: 'Projetos', dataKey: 'nav_projects' },
+                    { href: '/certificados', label: 'Certificados', dataKey: 'nav_certificates' },
                     { href: '/blog', label: 'Blog', dataKey: 'nav_blog' },
                     { href: '/livros', label: 'Livros', dataKey: 'nav_books' }
                 ]
@@ -56,6 +57,7 @@ const siteMeta = {
 const navLinks = [
     { key: 'home', href: '/', label: 'Início', i18nKey: 'nav_home' },
     { key: 'projects', href: '/projetos', label: 'Projetos', i18nKey: 'nav_projects' },
+    { key: 'certificates', href: '/certificados', label: 'Certificados', i18nKey: 'nav_certificates' },
     { key: 'blog', href: '/blog', label: 'Blog', i18nKey: 'nav_blog' },
     { key: 'books', href: '/livros', label: 'Livros', i18nKey: 'nav_books' },
     { key: 'contact', href: '/contato', label: 'Contato', i18nKey: 'nav_contact' }
@@ -259,6 +261,13 @@ const projectsPage = {
     loadingText: 'Carregando projetos...'
 };
 
+const certificatesPage = {
+    breadcrumbHome: 'Início',
+    title: 'Certificados',
+    subtitle: 'Cursos, eventos e formações que concluí. Clique em um certificado para ver a imagem completa e o código de validação.',
+    loadingText: 'Carregando certificados...'
+};
+
 const booksPage = {
     title: 'Livros',
     description: 'Eu não tinha o hábito de leitura e decidi mudar isso. Criei este espaço para registrar o que já li, o que estou lendo e o que ainda quero ler — a maior parte sobre engenharia de software e desenvolvimento pessoal.',
@@ -299,6 +308,11 @@ const getProjectsViewModel = () => createBaseLayout('Projetos | Lucas Felipe Mar
     projectsPage
 });
 
+const getCertificatesViewModel = () => createBaseLayout('Certificados | Lucas Felipe Martins', 'certificates', {
+    pageDescription: 'Certificados de cursos, eventos e formações de Lucas Felipe Martins, com instituição, data e código de validação.',
+    certificatesPage
+});
+
 const getBooksViewModel = () => createBaseLayout('Livros | Lucas Felipe Martins', 'books', {
     pageDescription: 'Estante de leitura de Lucas Felipe Martins: livros lidos, em leitura e na fila sobre engenharia de software e carreira.',
     booksPage
@@ -326,6 +340,7 @@ const getContactViewModel = () => createBaseLayout('Contato | Lucas Felipe Marti
 module.exports = {
     getHomeViewModel,
     getProjectsViewModel,
+    getCertificatesViewModel,
     getBooksViewModel,
     getBlogViewModel,
     getPostViewModel,

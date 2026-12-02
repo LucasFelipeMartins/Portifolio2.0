@@ -37,5 +37,6 @@ const request = (path, options) => useFetch(`${API_BASE_URL}${path}`, options);
 export const apiClient = {
     get: (path, options = {}) => request(path, { method: 'GET', ...options }),
     post: (path, body, options = {}) => request(path, buildOptions('POST', body, options)),
-    patch: (path, body, options = {}) => request(path, buildOptions('PATCH', body, options))
+    patch: (path, body, options = {}) => request(path, buildOptions('PATCH', body, options)),
+    delete: (path, options = {}) => request(path, buildOptions('DELETE', undefined, options))
 };

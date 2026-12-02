@@ -110,6 +110,58 @@ const translations = {
         books_desc: "Eu não tinha o hábito de leitura e decidi mudar isso. Criei este espaço para registrar o que já li, o que estou lendo e o que ainda quero ler — a maior parte sobre engenharia de software e desenvolvimento pessoal.",
         books_loading: "Carregando estante...",
         books_empty: "Nenhum livro cadastrado ainda.",
+
+        nav_certificates: "Certificados",
+        page_cert_title: "Certificados",
+        page_cert_sub: "Cursos, eventos e formações que concluí. Clique em um certificado para ver a imagem completa e o código de validação.",
+        cert_loading: "Carregando certificados...",
+        cert_empty: "Nenhum certificado cadastrado ainda.",
+        cert_error: "Não foi possível carregar os certificados.",
+        cert_filter_type: "Certificado de",
+        cert_all: "Todos",
+        cert_issuer: "Instituição",
+        cert_issued: "Emitido em",
+        cert_code: "Código",
+        cert_copy: "Copiar código",
+        cert_copied: "Código copiado!",
+        cert_view: "Ver certificado",
+        cert_verify: "Verificar autenticidade",
+        cert_close: "Fechar",
+        cert_delete: "Remover",
+        cert_delete_confirm: "Remover o certificado \"{title}\"? Essa ação não pode ser desfeita.",
+        cert_admin_mode: "Modo administrador",
+        cert_admin_key: "Chave de administrador",
+        cert_admin_exit: "Sair",
+        cert_add: "Adicionar certificado",
+        cert_form_title: "Novo certificado",
+        cert_form_image: "Imagem do certificado",
+        cert_form_image_hint: "Clique ou arraste a imagem aqui",
+        cert_form_name: "Nome do certificado",
+        cert_form_name_ph: "Ex.: Node.js: APIs REST com Express",
+        cert_form_subject: "Certificado de",
+        cert_form_subject_ph: "Ex.: Conclusão de curso",
+        cert_form_issuer: "Instituição",
+        cert_form_issuer_ph: "Ex.: Alura, Udemy",
+        cert_form_date: "Data de emissão",
+        cert_form_code: "Código do certificado",
+        cert_form_code_ph: "Ex.: 3f1c-a9b2-77de",
+        cert_form_url: "Link de verificação",
+        cert_form_url_ph: "https://",
+        cert_form_optional: "(opcional)",
+        cert_form_cancel: "Cancelar",
+        cert_form_save: "Salvar certificado",
+        cert_form_saving: "Salvando...",
+        cert_form_success: "Certificado salvo!",
+        cert_suggestions: "Conclusão de curso|Participação em evento|Workshop|Bootcamp|Formação acadêmica|Idiomas",
+        cert_err_image_required: "Escolha a imagem do certificado.",
+        cert_err_image_invalid: "Não consegui ler esse arquivo. Use uma imagem JPG, PNG ou WebP.",
+        cert_err_image_large: "A imagem é grande demais. Tente uma versão menor.",
+        cert_err_required: "Preencha o nome, do que é o certificado, a instituição e a data.",
+        cert_err_url: "O link de verificação precisa começar com http:// ou https://.",
+        cert_err_key: "Informe a chave de administrador no topo da página.",
+        cert_err_auth: "Chave de administrador inválida.",
+        cert_err_disabled: "O cadastro está desativado: defina ADMIN_TOKEN no servidor.",
+        cert_err_generic: "Não foi possível salvar. Tente novamente.",
         filter_cat: "Categorias",
         filter_status: "Status",
         cat_all: "Todos os livros",
@@ -308,6 +360,58 @@ const translations = {
         books_desc: "I didn't have a reading habit and decided to change that. I created this space to track what I've read, what I'm reading, and what's still in the queue — mostly about software engineering and personal development.",
         books_loading: "Loading shelf...",
         books_empty: "No books registered yet.",
+
+        nav_certificates: "Certificates",
+        page_cert_title: "Certificates",
+        page_cert_sub: "Courses, events and programs I've completed. Click a certificate to see the full image and its validation code.",
+        cert_loading: "Loading certificates...",
+        cert_empty: "No certificates registered yet.",
+        cert_error: "Could not load the certificates.",
+        cert_filter_type: "Certificate of",
+        cert_all: "All",
+        cert_issuer: "Issued by",
+        cert_issued: "Issued on",
+        cert_code: "Code",
+        cert_copy: "Copy code",
+        cert_copied: "Code copied!",
+        cert_view: "View certificate",
+        cert_verify: "Verify authenticity",
+        cert_close: "Close",
+        cert_delete: "Remove",
+        cert_delete_confirm: "Remove the certificate \"{title}\"? This cannot be undone.",
+        cert_admin_mode: "Admin mode",
+        cert_admin_key: "Admin key",
+        cert_admin_exit: "Exit",
+        cert_add: "Add certificate",
+        cert_form_title: "New certificate",
+        cert_form_image: "Certificate image",
+        cert_form_image_hint: "Click or drop the image here",
+        cert_form_name: "Certificate name",
+        cert_form_name_ph: "e.g. Node.js: REST APIs with Express",
+        cert_form_subject: "Certificate of",
+        cert_form_subject_ph: "e.g. Course completion",
+        cert_form_issuer: "Institution",
+        cert_form_issuer_ph: "e.g. Alura, Udemy",
+        cert_form_date: "Issue date",
+        cert_form_code: "Certificate code",
+        cert_form_code_ph: "e.g. 3f1c-a9b2-77de",
+        cert_form_url: "Verification link",
+        cert_form_url_ph: "https://",
+        cert_form_optional: "(optional)",
+        cert_form_cancel: "Cancel",
+        cert_form_save: "Save certificate",
+        cert_form_saving: "Saving...",
+        cert_form_success: "Certificate saved!",
+        cert_suggestions: "Course completion|Event participation|Workshop|Bootcamp|Academic degree|Languages",
+        cert_err_image_required: "Choose the certificate image.",
+        cert_err_image_invalid: "Couldn't read that file. Use a JPG, PNG or WebP image.",
+        cert_err_image_large: "The image is too large. Try a smaller version.",
+        cert_err_required: "Fill in the name, what the certificate is for, the institution and the date.",
+        cert_err_url: "The verification link must start with http:// or https://.",
+        cert_err_key: "Enter the admin key at the top of the page.",
+        cert_err_auth: "Invalid admin key.",
+        cert_err_disabled: "Uploads are disabled: set ADMIN_TOKEN on the server.",
+        cert_err_generic: "Could not save. Please try again.",
         filter_cat: "Categories",
         filter_status: "Status",
         cat_all: "All books",
@@ -422,13 +526,22 @@ export const getLanguage = () => currentLang;
 
 export const t = (key, fallback = '') => translations[currentLang]?.[key] ?? translations[DEFAULT_LANG]?.[key] ?? fallback;
 
+// Atributos que também são traduzidos: data-i18n-placeholder, data-i18n-title e
+// data-i18n-aria (aria-label). Eles não podem ir por innerHTML como o texto.
+const TRANSLATED_ATTRIBUTES = [
+    ['data-i18n-placeholder', 'placeholder'],
+    ['data-i18n-title', 'title'],
+    ['data-i18n-aria', 'aria-label']
+];
+
 const updatePlaceholders = (lang, root) => {
-    root.querySelectorAll('[data-i18n-placeholder]').forEach((element) => {
-        const key = element.getAttribute('data-i18n-placeholder');
-        const value = translations[lang][key];
-        if (value) {
-            element.setAttribute('placeholder', value);
-        }
+    TRANSLATED_ATTRIBUTES.forEach(([dataAttribute, targetAttribute]) => {
+        root.querySelectorAll(`[${dataAttribute}]`).forEach((element) => {
+            const value = translations[lang][element.getAttribute(dataAttribute)];
+            if (value) {
+                element.setAttribute(targetAttribute, value);
+            }
+        });
     });
 };
 
@@ -475,6 +588,9 @@ export const setLanguage = (lang, { persist = true } = {}) => {
     if (persist) {
         storeLang(safeLang);
     }
+
+    // Conteúdo montado em JavaScript (datas, filtros) escuta isto para se refazer.
+    document.dispatchEvent(new CustomEvent('languagechange', { detail: { lang: safeLang } }));
 };
 
 export const initTranslations = () => {

@@ -1,7 +1,7 @@
 # Portfólio 2.0 — Lucas Felipe Martins
 
 Portfólio pessoal em Node.js: as páginas são renderizadas no servidor com Express e
-Mustache, e o conteúdo dinâmico (projetos, livros e posts) vem de uma API REST própria
+Mustache, e o conteúdo dinâmico (projetos, certificados, livros e posts) vem de uma API REST própria
 sobre MongoDB. O formulário de contato é protegido por reCAPTCHA e rate limit, e as
 visitas são registradas por uma fila de analytics que não bloqueia a resposta.
 
@@ -73,6 +73,23 @@ O casamento é feito por `title`, então rodar duas vezes não duplica nada. Sem
 avisa quais são. Depois disso, edite os projetos direto no MongoDB (Atlas ou Compass):
 a lista do script é só o ponto de partida.
 
+### Cadastrando certificados
+
+A página `/certificados` tem um modo administrador para cadastrar e remover
+certificados direto pelo site, sem abrir o banco:
+
+1. Defina `ADMIN_TOKEN` no `.env` (e nas variáveis da Vercel) com uma chave longa e
+   aleatória. Sem ela, o cadastro fica desativado.
+2. Abra `/certificados?admin`. Aparece uma barra com o campo da chave e o botão
+   **Adicionar certificado**. O modo continua ligado na aba até clicar em **Sair**.
+3. Escolha a imagem (JPG, PNG ou WebP) e preencha nome, do que é o certificado,
+   instituição e data. Código e link de verificação são opcionais.
+
+O navegador reduz a imagem para no máximo 2000 px e a converte para WebP antes do
+envio. Ela é gravada no próprio documento do MongoDB, porque o disco das funções da
+Vercel é apagado a cada deploy. Cada card ganha um botão **Remover** no modo
+administrador. Os filtros da página são montados a partir do campo "Certificado de".
+
 ## Variáveis de ambiente
 
 | Variável | Obrigatória | Para quê |
@@ -80,6 +97,7 @@ a lista do script é só o ponto de partida.
 | `MONGO_URI` | sim | Conexão com o MongoDB |
 | `PROJECTS_COLLECTION` | não | Nome da coleção de projetos (padrão `Projects`) |
 | `SITE_URL` | não | URL pública usada nas metatags Open Graph |
+| `ADMIN_TOKEN` | sim para cadastrar certificados | Chave do modo administrador de `/certificados`. Vazio = cadastro desativado |
 | `CORS_ORIGINS` | não | Origens externas liberadas na API, separadas por vírgula. Vazio = só o próprio site |
 | `PORT` | não | Porta local (padrão `3000`) |
 | `NODE_ENV` | sim em produção | Use `production` na Vercel — fora disso as respostas de erro incluem stack trace |
@@ -130,6 +148,12 @@ volta para o mockup de terminal.
 **`books`** — `title`, `author`, `image`, `category`, `status` (`lido`, `lendo`,
 `quero`), `amazon_link`.
 
+**`certificates`** — preenchida pelo modo administrador de `/certificados`:
+`title`, `subject` (do que é o certificado), `issuer` (instituição), `code`,
+`issuedAt` (data), `url` (link de verificação) e `image` (`data` em binário,
+`contentType` e `size`). A listagem da API nunca devolve os bytes da imagem: cada
+uma é servida pela própria rota.
+
 **`posts`** — `title`, `description`, `url`, `tags`, `read_time`, `date`, `views`.
 
 **`visits`** — preenchida automaticamente pela fila de analytics. Cada visita vira
@@ -173,6 +197,10 @@ suposição: o que não for descoberto fica vazio.
 | `GET` | `/api/health` | Estado da API |
 | `GET` | `/api/projects` | Lista de projetos |
 | `GET` | `/api/books` | Estante de livros |
+| `GET` | `/api/certificates` | Lista de certificados (sem os bytes das imagens) |
+| `GET` | `/api/certificates/:id/image` | Imagem de um certificado |
+| `POST` | `/api/certificates` | Cadastra um certificado — exige `Authorization: Bearer <ADMIN_TOKEN>` |
+| `DELETE` | `/api/certificates/:id` | Remove um certificado — exige `Authorization: Bearer <ADMIN_TOKEN>` |
 | `GET` | `/api/posts` | Posts do blog |
 | `PATCH` | `/api/posts/:id/view` | Incrementa as visualizações de um post |
 | `POST` | `/api/contact` | Formulário de contato (reCAPTCHA + rate limit) |

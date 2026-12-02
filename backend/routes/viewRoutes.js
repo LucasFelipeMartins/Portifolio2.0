@@ -11,6 +11,10 @@ router.get('/projetos', (req, res) => {
     res.render('projetos', pageContentService.getProjectsViewModel());
 });
 
+router.get('/certificados', (req, res) => {
+    res.render('certificados', pageContentService.getCertificatesViewModel());
+});
+
 router.get('/livros', (req, res) => {
     res.render('livros', pageContentService.getBooksViewModel());
 });

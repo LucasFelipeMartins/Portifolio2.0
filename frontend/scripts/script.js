@@ -4,26 +4,10 @@ import { analyticsService } from '/services/analyticsService.js';
 import { projectsService } from '/services/projectsService.js';
 import { postsService } from '/services/postsService.js';
 import { booksService } from '/services/booksService.js';
+import { escapeHtml, safeUrl } from '/components/html.js';
+import { initCertificatesPage } from '/components/certificates.js';
 
 const MOBILE_QUERY = '(max-width: 768px)';
-
-/** Conteúdo vindo do banco nunca entra cru no innerHTML. */
-const escapeHtml = (value) => String(value ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
-
-/** Só aceita http(s) ou caminho interno, para não abrir espaço a javascript:. */
-const safeUrl = (value) => {
-    const url = String(value ?? '').trim();
-    if (!url) return '';
-    if (/^https?:\/\//i.test(url) || url.startsWith('/')) {
-        return escapeHtml(url);
-    }
-    return '';
-};
 
 /** Reaplica as traduções em um trecho que acabou de ser renderizado. */
 const translateWithin = (root) => applyTranslations(getLanguage(), root);
@@ -681,5 +665,6 @@ document.addEventListener('DOMContentLoaded', () => {
     loadProjects();
     loadBlogPosts();
     loadBooks();
+    initCertificatesPage();
     analyticsService.trackVisit();
 });

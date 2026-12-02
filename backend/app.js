@@ -24,8 +24,14 @@ app.engine('mustache', mustacheExpress(path.join(__dirname, 'views', 'partials')
 app.set('view engine', 'mustache');
 app.set('views', path.join(__dirname, 'views'));
 
+const defaultJsonParser = express.json({ limit: '32kb' });
+
 app.use(cors(corsOptions));
-app.use(express.json({ limit: '32kb' }));
+// As rotas de certificados recebem imagens no corpo e têm um parser próprio,
+// aplicado só depois da autenticação (ver routes/certificateRoutes.js).
+app.use((req, res, next) => (req.path.startsWith('/api/certificates')
+    ? next()
+    : defaultJsonParser(req, res, next)));
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 app.use(analyticsMiddleware);
 app.use('/', viewRoutes);
