@@ -15,24 +15,6 @@
             <p class="page-subtitle" data-i18n="page_cert_sub">{{certificatesPage.subtitle}}</p>
         </div>
 
-        <!-- Só aparece com ?admin na URL; as rotas de escrita exigem a chave ADMIN_TOKEN. -->
-        <section class="cert-admin-bar" id="cert-admin-bar" hidden>
-            <div class="cert-admin-info">
-                <i class="fa-solid fa-lock"></i>
-                <span data-i18n="cert_admin_mode">Modo administrador</span>
-            </div>
-            <div class="cert-admin-actions">
-                <label class="visually-hidden" for="cert-admin-key" data-i18n="cert_admin_key">Chave de administrador</label>
-                <input type="password" id="cert-admin-key" class="form-control" placeholder="Chave de administrador" data-i18n-placeholder="cert_admin_key" autocomplete="current-password">
-                <button type="button" class="btn btn-solid" id="cert-add-btn">
-                    <i class="fa-solid fa-plus"></i> <span data-i18n="cert_add">Adicionar certificado</span>
-                </button>
-                <button type="button" class="btn btn-outline" id="cert-admin-exit">
-                    <span data-i18n="cert_admin_exit">Sair</span>
-                </button>
-            </div>
-        </section>
-
         <section class="filters-section reveal stagger-1" id="cert-filters" hidden>
             <div class="filter-group">
                 <h4 data-i18n="cert_filter_type">Certificado de</h4>
@@ -159,6 +141,7 @@
         </div>
     </dialog>
 
+    {{> adminBar}}
     {{> footer}}
     {{> scripts}}
 </body>

@@ -84,17 +84,24 @@
             <h2 class="section-title" data-i18n="proj_title">Projetos em Destaque</h2>
             <div class="projects-grid" id="home-projects-grid">
                 {{#featuredProjects}}
-                <article class="project-card card-animated">
+                <article class="project-card card-animated"{{#imageEndpoint}} data-image-endpoint="{{imageEndpoint}}" data-has-upload="{{hasUploadedImage}}"{{/imageEndpoint}}>
                     <div class="project-cover">
+                        {{#image}}
                         <img src="{{image}}" alt="{{imageAlt}}" loading="lazy" width="1200" height="675">
+                        {{/image}}
+                        {{^image}}
+                        <span class="project-cover-placeholder">{{title}}</span>
+                        {{/image}}
                     </div>
                     <div class="project-card-body">
-                        <h3 class="project-title" data-i18n="{{titleKey}}">{{title}}</h3>
-                        <p class="exp-date" style="margin-bottom: 12px;" data-i18n="{{detailKey}}">{{detail}}</p>
-                        <p class="project-desc" data-i18n="{{descKey}}">{{description}}</p>
+                        <h3 class="project-title">$ {{title}}</h3>
+                        {{#detail}}
+                        <p class="exp-date project-detail"{{#detailEn}} data-en="{{detailEn}}"{{/detailEn}}>{{detail}}</p>
+                        {{/detail}}
+                        <p class="project-desc"{{#descriptionEn}} data-en="{{descriptionEn}}"{{/descriptionEn}}>{{description}}</p>
                         <div class="tags">
                             {{#tags}}
-                            <span class="tag" data-i18n="{{key}}">{{label}}</span>
+                            <span class="tag">{{.}}</span>
                             {{/tags}}
                         </div>
                         <div class="project-links">
@@ -270,6 +277,7 @@
 
     </main>
 
+    {{> adminBar}}
     {{> footer}}
     {{> scripts}}
 </body>

@@ -73,6 +73,41 @@ O casamento é feito por `title`, então rodar duas vezes não duplica nada. Sem
 avisa quais são. Depois disso, edite os projetos direto no MongoDB (Atlas ou Compass):
 a lista do script é só o ponto de partida.
 
+### Projetos da home
+
+A seção "Projetos em Destaque" da página inicial vem da coleção **`ProjetosHome`**,
+separada de `Projects` para a home ter texto, ordem e capa próprios. Se a coleção
+estiver vazia ou o banco não responder em 3 s, a home usa a lista local de
+`backend/data/homeProjects.js`. Para gravar essa lista no MongoDB:
+
+```bash
+npm run seed:home-projects              # insere os que faltam e atualiza os existentes
+npm run seed:home-projects -- --dry-run # mostra o que faria, sem gravar nada
+```
+
+Os campos `detail_en` e `description_en` são a versão em inglês do card; sem eles,
+o texto em português aparece nos dois idiomas. `order` define a posição.
+
+### Capas dos projetos
+
+Cada projeto mostra, nesta ordem de prioridade: a imagem enviada pelo modo
+administrador (guardada no MongoDB) → o campo `image` (caminho em
+`frontend/assets/img/projects/` ou URL) → o mockup de terminal.
+
+Para trocar uma capa, abra a home ou `/projetos` com `?admin`, informe a chave na
+barra do rodapé e use **Trocar imagem** sobre o card. **Restaurar** apaga a imagem
+enviada e volta para o campo `image`. A imagem é reduzida para no máximo 2000 px e
+convertida em WebP no navegador; o ideal é um print em 16:9 (ex.: 1280×720).
+
+As capas reais capturadas dos sites no ar ficam em
+`frontend/assets/img/projects/previews/`. Para apontar os projetos do banco para
+elas sem mexer em textos editados no Atlas:
+
+```bash
+npm run seed:projects -- --only-images --dry-run   # mostra o que mudaria
+npm run seed:projects -- --only-images             # atualiza só o campo image
+```
+
 ### Cadastrando certificados
 
 A página `/certificados` tem um modo administrador para cadastrar e remover
@@ -96,8 +131,9 @@ administrador. Os filtros da página são montados a partir do campo "Certificad
 | --- | --- | --- |
 | `MONGO_URI` | sim | Conexão com o MongoDB |
 | `PROJECTS_COLLECTION` | não | Nome da coleção de projetos (padrão `Projects`) |
+| `HOME_PROJECTS_COLLECTION` | não | Nome da coleção dos projetos da home (padrão `ProjetosHome`) |
 | `SITE_URL` | não | URL pública usada nas metatags Open Graph |
-| `ADMIN_TOKEN` | sim para cadastrar certificados | Chave do modo administrador de `/certificados`. Vazio = cadastro desativado |
+| `ADMIN_TOKEN` | sim para o modo administrador | Chave do modo `?admin` (certificados e capas de projeto). Vazio = escrita desativada |
 | `CORS_ORIGINS` | não | Origens externas liberadas na API, separadas por vírgula. Vazio = só o próprio site |
 | `PORT` | não | Porta local (padrão `3000`) |
 | `NODE_ENV` | sim em produção | Use `production` na Vercel — fora disso as respostas de erro incluem stack trace |
@@ -144,6 +180,11 @@ A lista completa, com os valores padrão, está no `.env.example`.
 `production` ou `progress` — são os valores dos filtros da página. `image` pode ser um
 caminho de `frontend/assets/img/projects/` ou uma URL `https://`; sem imagem, o card
 volta para o mockup de terminal.
+
+**`ProjetosHome`** — cards da seção "Projetos em Destaque" da home: `title`,
+`detail`/`detail_en`, `description`/`description_en`, `tags`, `image`,
+`repo_url`, `live_url`, `order` e `screenshot` (capa enviada pelo modo administrador).
+`Projects` também aceita `screenshot`.
 
 **`books`** — `title`, `author`, `image`, `category`, `status` (`lido`, `lendo`,
 `quero`), `amazon_link`.
@@ -196,6 +237,11 @@ suposição: o que não for descoberto fica vazio.
 | --- | --- | --- |
 | `GET` | `/api/health` | Estado da API |
 | `GET` | `/api/projects` | Lista de projetos |
+| `GET` | `/api/projects/:id/image` | Capa enviada de um projeto |
+| `PUT` / `DELETE` | `/api/projects/:id/image` | Troca / remove a capa enviada — exige `Authorization: Bearer <ADMIN_TOKEN>` |
+| `GET` | `/api/home-projects` | Projetos da home (coleção `ProjetosHome`) |
+| `GET` | `/api/home-projects/:id/image` | Capa enviada de um projeto da home |
+| `PUT` / `DELETE` | `/api/home-projects/:id/image` | Troca / remove a capa enviada — exige `Authorization: Bearer <ADMIN_TOKEN>` |
 | `GET` | `/api/books` | Estante de livros |
 | `GET` | `/api/certificates` | Lista de certificados (sem os bytes das imagens) |
 | `GET` | `/api/certificates/:id/image` | Imagem de um certificado |

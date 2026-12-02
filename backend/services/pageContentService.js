@@ -194,65 +194,33 @@ const experiences = [
     }
 ];
 
-const featuredProjects = [
-    {
-        titleKey: 'proj_1_title',
-        title: '$ CineMatch',
-        detailKey: 'proj_1_det',
-        detail: 'App + servidor • Flutter e Express',
-        descKey: 'proj_1_desc',
-        description: 'Um "Tinder de filmes" para decidir o que assistir sem discussão. Duas pessoas ou um grupo de até dez entram na mesma sala, deslizam os filmes e o app mostra no que todo mundo concordou. Conta própria por pessoa, sala com código de seis letras e QR Code, votação no ritmo de cada um e match na hora.',
-        image: assetPath('assets/img/projects/cinematch.svg'),
-        imageAlt: 'Capa do projeto CineMatch',
-        liveUrl: 'https://cine-match-omega-five.vercel.app',
-        repoUrl: 'https://github.com/LucasFelipeMartins/CineMatch',
-        tags: [
-            { key: 'tag_flutter', label: 'Flutter' },
-            { key: 'tag_dart', label: 'Dart' },
-            { key: 'tag_node', label: 'Node.js' },
-            { key: 'tag_express', label: 'Express' },
-            { key: 'tag_mongodb', label: 'MongoDB' }
-        ]
-    },
-    {
-        titleKey: 'proj_2_title',
-        title: '$ Cardápio Digital',
-        detailKey: 'proj_2_det',
-        detail: 'Produto para clientes • Next.js',
-        descKey: 'proj_2_desc',
-        description: 'Cardápio por QR Code para hamburguerias, com notas de 0 a 10 dadas pelos próprios clientes. Quem senta na mesa aponta a câmera e vê foto, ingredientes, preço e a média de quem já comeu o lanche. O dono acompanha tudo por um painel administrativo, com uma instalação isolada por estabelecimento.',
-        image: assetPath('assets/img/projects/cardapio-digital.svg'),
-        imageAlt: 'Capa do projeto Cardápio Digital com Avaliações',
-        liveUrl: 'https://sistema-avaliacao-nu.vercel.app',
-        repoUrl: 'https://github.com/LucasFelipeMartins/Sistema-Avaliacao',
-        tags: [
-            { key: 'tag_next', label: 'Next.js' },
-            { key: 'tag_typescript', label: 'TypeScript' },
-            { key: 'tag_prisma', label: 'Prisma' },
-            { key: 'tag_mongodb', label: 'MongoDB' },
-            { key: 'tag_tailwind', label: 'Tailwind' }
-        ]
-    },
-    {
-        titleKey: 'proj_3_title',
-        title: '$ GestorPro',
-        detailKey: 'proj_3_det',
-        detail: 'Web e Android • React e Express',
-        descKey: 'proj_3_desc',
-        description: 'Plataforma de gestão de clientes e tarefas pensada para dar visão rápida da operação: cadastro, edição e remoção, prioridades, status e conclusão em poucos cliques. API em Express com autenticação JWT, Helmet e rate limit; front em React com Vite, empacotado também como aplicativo Android via Capacitor.',
-        image: assetPath('assets/img/projects/gestorpro.svg'),
-        imageAlt: 'Capa do projeto GestorPro',
-        liveUrl: 'https://gesto-finance.vercel.app',
-        repoUrl: 'https://github.com/LucasFelipeMartins/GestoFinance',
-        tags: [
-            { key: 'tag_react', label: 'React.js' },
-            { key: 'tag_typescript', label: 'TypeScript' },
-            { key: 'tag_express', label: 'Express' },
-            { key: 'tag_mongodb', label: 'MongoDB' },
-            { key: 'tag_jwt', label: 'JWT' }
-        ]
-    }
-];
+/**
+ * Lista local da seção "Projetos em Destaque". Só aparece quando a coleção
+ * ProjetosHome está vazia ou o banco não respondeu; é também o conteúdo que
+ * `npm run seed:home-projects` grava no MongoDB.
+ */
+const fallbackHomeProjects = require('../data/homeProjects');
+
+/** Formato que o template da home espera, venha o projeto do banco ou da lista local. */
+const toHomeProjectCard = (project, { fromDatabase }) => ({
+    title: project.title,
+    detail: project.detail || '',
+    detailEn: project.detail_en || '',
+    description: project.description,
+    descriptionEn: project.description_en || '',
+    image: project.image || '',
+    imageAlt: `Capa do projeto ${project.title}`,
+    tags: Array.isArray(project.tags) ? project.tags : [],
+    liveUrl: project.live_url || '',
+    repoUrl: project.repo_url || '',
+    // Só projetos do banco podem trocar de capa pelo modo administrador.
+    imageEndpoint: fromDatabase && project.id ? `/api/home-projects/${project.id}/image` : '',
+    hasUploadedImage: Boolean(project.hasUploadedImage)
+});
+
+const getFeaturedProjects = (homeProjects) => (Array.isArray(homeProjects) && homeProjects.length
+    ? homeProjects.map((project) => toHomeProjectCard(project, { fromDatabase: true }))
+    : fallbackHomeProjects.map((project) => toHomeProjectCard(project, { fromDatabase: false })));
 
 const projectsPage = {
     breadcrumbHome: 'Início',
@@ -295,12 +263,12 @@ const postPage = {
     shareLabel: 'Compartilhar este post'
 };
 
-const getHomeViewModel = () => createBaseLayout('Lucas Felipe Martins — Desenvolvedor Full Stack', 'home', {
+const getHomeViewModel = (homeProjects = null) => createBaseLayout('Lucas Felipe Martins — Desenvolvedor Full Stack', 'home', {
     pageDescription: 'Desenvolvedor Full Stack em Rio Pomba (MG). Aplicações web de ponta a ponta com Node.js, React, Next.js e TypeScript.',
     hero: getHeroContent(),
     stats,
     experiences,
-    featuredProjects
+    featuredProjects: getFeaturedProjects(homeProjects)
 });
 
 const getProjectsViewModel = () => createBaseLayout('Projetos | Lucas Felipe Martins', 'projects', {
@@ -310,7 +278,8 @@ const getProjectsViewModel = () => createBaseLayout('Projetos | Lucas Felipe Mar
 
 const getCertificatesViewModel = () => createBaseLayout('Certificados | Lucas Felipe Martins', 'certificates', {
     pageDescription: 'Certificados de cursos, eventos e formações de Lucas Felipe Martins, com instituição, data e código de validação.',
-    certificatesPage
+    certificatesPage,
+    adminBar: { canAddCertificate: true }
 });
 
 const getBooksViewModel = () => createBaseLayout('Livros | Lucas Felipe Martins', 'books', {

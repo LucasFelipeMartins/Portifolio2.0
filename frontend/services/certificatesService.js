@@ -1,9 +1,8 @@
 import { apiClient } from './apiClient.js';
-
-const authHeaders = (adminKey) => ({ headers: { Authorization: `Bearer ${adminKey}` } });
+import { authHeaders } from '../components/adminMode.js';
 
 export const certificatesService = {
     fetchAll: () => apiClient.get('/certificates'),
-    create: (certificate, adminKey) => apiClient.post('/certificates', certificate, authHeaders(adminKey)),
-    remove: (id, adminKey) => apiClient.delete(`/certificates/${encodeURIComponent(id)}`, authHeaders(adminKey))
+    create: (certificate) => apiClient.post('/certificates', certificate, authHeaders()),
+    remove: (id) => apiClient.delete(`/certificates/${encodeURIComponent(id)}`, authHeaders())
 };

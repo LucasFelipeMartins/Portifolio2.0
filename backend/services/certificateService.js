@@ -1,54 +1,7 @@
 const mongoose = require('mongoose');
 const certificateRepository = require('../repositories/certificateRepository');
 const { sanitizeString } = require('../utils/security');
-
-// O navegador já reduz a imagem antes do envio; este é só o teto do servidor.
-// Em base64 ela cresce ~33%, e o corpo precisa caber no limite de 4,5 MB da Vercel.
-const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
-
-const DATA_URL_REGEX = /^data:image\/[a-z+.-]+;base64,([A-Za-z0-9+/]+={0,2})$/;
-
-const createError = (message, statusCode = 400) => {
-    const error = new Error(message);
-    error.statusCode = statusCode;
-    return error;
-};
-
-/**
- * O tipo é decidido pelos primeiros bytes do arquivo, e não pelo que o cliente
- * declarou: assim nada além de JPEG, PNG ou WebP chega a ser servido como imagem.
- */
-const detectImageType = (buffer) => {
-    if (buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
-        return 'image/jpeg';
-    }
-    if (buffer.length >= 8 && buffer.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]))) {
-        return 'image/png';
-    }
-    if (buffer.length >= 12 && buffer.toString('ascii', 0, 4) === 'RIFF' && buffer.toString('ascii', 8, 12) === 'WEBP') {
-        return 'image/webp';
-    }
-    return null;
-};
-
-const parseImage = (value) => {
-    const match = typeof value === 'string' ? DATA_URL_REGEX.exec(value) : null;
-    if (!match) {
-        throw createError('Envie a imagem do certificado em JPEG, PNG ou WebP.');
-    }
-
-    const data = Buffer.from(match[1], 'base64');
-    if (data.length > MAX_IMAGE_BYTES) {
-        throw createError('A imagem passou de 3 MB, mesmo depois de comprimida.', 413);
-    }
-
-    const contentType = detectImageType(data);
-    if (!contentType) {
-        throw createError('O arquivo enviado não é uma imagem JPEG, PNG ou WebP válida.');
-    }
-
-    return { data, contentType, size: data.length };
-};
+const { createError, parseImageDataUrl, toBuffer } = require('../utils/imageUpload');
 
 /** Aceita só o formato do <input type="date">: AAAA-MM-DD. */
 const parseIssuedAt = (value) => {
@@ -122,7 +75,7 @@ const createCertificate = async (payload = {}) => {
         code: sanitizeString(payload.code, { maxLength: 120 }) || undefined,
         issuedAt: parseIssuedAt(payload.issuedAt),
         url: parseUrl(payload.url),
-        image: parseImage(payload.image)
+        image: parseImageDataUrl(payload.image)
     };
 
     const created = await certificateRepository.create(data);
@@ -142,11 +95,7 @@ const getCertificateImage = async (id) => {
         throw createError('Certificado não encontrado.', 404);
     }
 
-    // .lean() devolve o Binary do driver, não um Buffer do Node.
-    const raw = certificate.image.data;
-    const data = Buffer.isBuffer(raw) ? raw : Buffer.from(raw.buffer ?? raw);
-
-    return { data, contentType: certificate.image.contentType };
+    return { data: toBuffer(certificate.image.data), contentType: certificate.image.contentType };
 };
 
 const deleteCertificate = async (id) => {

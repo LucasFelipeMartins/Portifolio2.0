@@ -1,10 +1,18 @@
 const { Router } = require('express');
 const pageContentService = require('../services/pageContentService');
+const homeProjectService = require('../services/homeProjectService');
 
 const router = Router();
 
-router.get('/', (req, res) => {
-    res.render('index', pageContentService.getHomeViewModel());
+// Os "Projetos em Destaque" vêm da coleção ProjetosHome. Se o banco estiver fora
+// do ar ou vazio, a home usa a lista local em backend/data/homeProjects.js.
+router.get('/', async (req, res, next) => {
+    try {
+        const homeProjects = await homeProjectService.listHomeProjectsSafely();
+        res.render('index', pageContentService.getHomeViewModel(homeProjects));
+    } catch (error) {
+        next(error);
+    }
 });
 
 router.get('/projetos', (req, res) => {

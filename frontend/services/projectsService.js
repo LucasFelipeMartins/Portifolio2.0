@@ -14,7 +14,7 @@ const FALLBACK_PROJECTS = [
         tags: ['Flutter', 'Dart', 'Node.js', 'Express', 'MongoDB', 'TMDB API'],
         category: 'fullstack',
         status: 'production',
-        image: '/assets/img/projects/cinematch.svg',
+        image: '/assets/img/projects/previews/cinematch.webp',
         repo_url: 'https://github.com/LucasFelipeMartins/CineMatch',
         live_url: 'https://cine-match-omega-five.vercel.app'
     },
@@ -36,7 +36,7 @@ const FALLBACK_PROJECTS = [
         tags: ['React', 'TypeScript', 'Vite', 'Express', 'MongoDB', 'JWT'],
         category: 'fullstack',
         status: 'production',
-        image: '/assets/img/projects/gestorpro.svg',
+        image: '/assets/img/projects/previews/gestorpro.webp',
         repo_url: 'https://github.com/LucasFelipeMartins/GestoFinance',
         live_url: 'https://gesto-finance.vercel.app'
     },
@@ -80,7 +80,7 @@ const FALLBACK_PROJECTS = [
         tags: ['Node.js', 'TypeScript', 'Express', 'HTML', 'CSS', 'Vercel'],
         category: 'fullstack',
         status: 'production',
-        image: '/assets/img/projects/grupo-norp.svg',
+        image: '/assets/img/projects/previews/grupo-norp.webp',
         repo_url: 'https://github.com/LucasFelipeMartins/ProjetoGermano',
         live_url: 'https://projeto-germano.vercel.app'
     },

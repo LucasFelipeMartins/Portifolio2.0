@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const ProjectImageSchema = require('./projectImageSchema');
 
 const ProjectSchema = new mongoose.Schema({
     title: { type: String, required: true },
@@ -7,6 +8,7 @@ const ProjectSchema = new mongoose.Schema({
     tags: [{ type: String }],
     category: { type: String },
     image: { type: String },
+    screenshot: { type: ProjectImageSchema },
     status: { type: String },
     repo_url: { type: String },
     live_url: { type: String }

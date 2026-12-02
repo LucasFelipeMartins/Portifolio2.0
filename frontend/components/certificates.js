@@ -1,40 +1,13 @@
 import { getLanguage, t } from '/components/i18n.js';
 import { escapeHtml, safeUrl } from '/components/html.js';
 import { certificatesService } from '/services/certificatesService.js';
-
-const ADMIN_FLAG_KEY = 'certAdmin';
-const ADMIN_KEY_KEY = 'certAdminKey';
-
-// A imagem é reduzida no navegador antes do envio: certificados costumam vir
-// como fotos ou exportações enormes, e o corpo da requisição tem teto na Vercel.
-const MAX_SOURCE_BYTES = 20 * 1024 * 1024;
-const MAX_DIMENSION = 2000;
-const MAX_UPLOAD_BYTES = 2.5 * 1024 * 1024;
-const ACCEPTED_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
+import { isAdmin, getAdminKey, focusAdminKey } from '/components/adminMode.js';
+import { compressImage } from '/components/imageCompress.js';
 
 const state = {
     certificates: [],
     activeSubject: 'all',
-    isAdmin: false,
     imageDataUrl: ''
-};
-
-const session = {
-    get: (key) => {
-        try {
-            return sessionStorage.getItem(key) || '';
-        } catch (error) {
-            return '';
-        }
-    },
-    set: (key, value) => {
-        try {
-            if (value) sessionStorage.setItem(key, value);
-            else sessionStorage.removeItem(key);
-        } catch (error) {
-            /* sessionStorage indisponível: a chave vale só enquanto a página estiver aberta */
-        }
-    }
 };
 
 /** A data vem como AAAA-MM-DD; formatar em UTC evita que ela volte um dia. */
@@ -52,8 +25,6 @@ const formatDate = (isoDate) => {
 };
 
 const normalizeSubject = (subject) => String(subject || '').trim().toLocaleLowerCase('pt-BR');
-
-const getAdminKey = () => document.getElementById('cert-admin-key')?.value.trim() || '';
 
 /* ==================== RENDERIZAÇÃO ==================== */
 
@@ -82,7 +53,7 @@ const buildCard = (certificate) => {
                 <span data-i18n="cert_verify">${escapeHtml(t('cert_verify', 'Verificar autenticidade'))}</span> <i class="fa-solid fa-arrow-up-right-from-square"></i>
             </a>`
         : '';
-    const deleteButton = state.isAdmin
+    const deleteButton = isAdmin()
         ? `<button type="button" class="btn-link-project btn-link-danger" data-delete="${escapeHtml(certificate.id)}">
                 <i class="fa-regular fa-trash-can"></i> <span data-i18n="cert_delete">${escapeHtml(t('cert_delete', 'Remover'))}</span>
             </button>`
@@ -254,59 +225,6 @@ const copyCode = async (button) => {
 
 /* ==================== CADASTRO (ADMIN) ==================== */
 
-const loadImage = (file) => new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
-    const image = new Image();
-    image.onload = () => {
-        URL.revokeObjectURL(url);
-        resolve(image);
-    };
-    image.onerror = () => {
-        URL.revokeObjectURL(url);
-        reject(new Error('invalid_image'));
-    };
-    image.src = url;
-});
-
-const canvasToBlob = (canvas, type, quality) => new Promise((resolve) => canvas.toBlob(resolve, type, quality));
-
-const blobToDataUrl = (blob) => new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = () => reject(new Error('invalid_image'));
-    reader.readAsDataURL(blob);
-});
-
-/** Reduz para no máximo 2000 px e comprime em WebP (ou JPEG, se o navegador não gerar WebP). */
-const compressImage = async (file) => {
-    if (!ACCEPTED_TYPES.includes(file.type)) throw new Error('invalid_image');
-    if (file.size > MAX_SOURCE_BYTES) throw new Error('image_too_large');
-
-    const image = await loadImage(file);
-    const scale = Math.min(1, MAX_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight));
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.round(image.naturalWidth * scale);
-    canvas.height = Math.round(image.naturalHeight * scale);
-
-    const context = canvas.getContext('2d');
-    // PNG com transparência ficaria com fundo preto em JPEG.
-    context.fillStyle = '#ffffff';
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-    for (const quality of [0.88, 0.78, 0.65, 0.5]) {
-        let blob = await canvasToBlob(canvas, 'image/webp', quality);
-        if (!blob || blob.type !== 'image/webp') {
-            blob = await canvasToBlob(canvas, 'image/jpeg', quality);
-        }
-        if (blob && blob.size <= MAX_UPLOAD_BYTES) {
-            return blobToDataUrl(blob);
-        }
-    }
-
-    throw new Error('image_too_large');
-};
-
 const showFeedback = (message, type = 'error') => {
     const feedback = document.getElementById('cert-form-feedback');
     if (!feedback) return;
@@ -430,7 +348,7 @@ const initForm = () => {
         showFeedback('');
 
         try {
-            await certificatesService.create(payload, adminKey);
+            await certificatesService.create(payload);
             closeDialog(modal);
             form.reset();
             resetImagePreview();
@@ -451,7 +369,7 @@ const deleteCertificate = async (id) => {
     const adminKey = getAdminKey();
     if (!adminKey) {
         alert(t('cert_err_key', 'Informe a chave de administrador.'));
-        document.getElementById('cert-admin-key')?.focus();
+        focusAdminKey();
         return;
     }
 
@@ -459,40 +377,11 @@ const deleteCertificate = async (id) => {
     if (!window.confirm(question)) return;
 
     try {
-        await certificatesService.remove(id, adminKey);
+        await certificatesService.remove(id);
         await loadCertificates();
     } catch (error) {
         alert(describeApiError(error));
     }
-};
-
-const initAdminMode = () => {
-    const bar = document.getElementById('cert-admin-bar');
-    const keyInput = document.getElementById('cert-admin-key');
-    if (!bar || !keyInput) return;
-
-    // ?admin na URL liga o modo e ele continua ligado nesta aba até "Sair".
-    const params = new URLSearchParams(window.location.search);
-    if (params.has('admin')) {
-        session.set(ADMIN_FLAG_KEY, '1');
-    }
-
-    state.isAdmin = session.get(ADMIN_FLAG_KEY) === '1';
-    bar.hidden = !state.isAdmin;
-    if (!state.isAdmin) return;
-
-    keyInput.value = session.get(ADMIN_KEY_KEY);
-    keyInput.addEventListener('input', () => session.set(ADMIN_KEY_KEY, keyInput.value.trim()));
-
-    document.getElementById('cert-admin-exit')?.addEventListener('click', () => {
-        session.set(ADMIN_FLAG_KEY, '');
-        session.set(ADMIN_KEY_KEY, '');
-        const url = new URL(window.location.href);
-        url.searchParams.delete('admin');
-        window.location.replace(url.toString());
-    });
-
-    initForm();
 };
 
 /* ==================== EVENTOS ==================== */
@@ -549,7 +438,7 @@ const initInteractions = () => {
 export const initCertificatesPage = () => {
     if (!document.getElementById('cert-grid')) return;
 
-    initAdminMode();
+    if (isAdmin()) initForm();
     initInteractions();
     loadCertificates();
 };

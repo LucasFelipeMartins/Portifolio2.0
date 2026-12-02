@@ -62,6 +62,9 @@ const translations = {
         proj_repo: "Repositório",
         proj_view: "Ver Projeto",
         proj_see_all: "Ver todos os projetos",
+        proj_cover_change: "Trocar imagem",
+        proj_cover_reset: "Restaurar",
+        proj_cover_reset_confirm: "Remover a imagem enviada e voltar para a capa padrão?",
         proj_loading: "Carregando projetos...",
         proj_empty: "Nenhum projeto cadastrado ainda.",
 
@@ -312,6 +315,9 @@ const translations = {
         proj_repo: "Repository",
         proj_view: "View Project",
         proj_see_all: "See all projects",
+        proj_cover_change: "Change image",
+        proj_cover_reset: "Restore",
+        proj_cover_reset_confirm: "Remove the uploaded image and go back to the default cover?",
         proj_loading: "Loading projects...",
         proj_empty: "No projects registered yet.",
 
@@ -546,6 +552,20 @@ const updatePlaceholders = (lang, root) => {
 };
 
 /**
+ * Conteúdo que vem do banco (ex.: projetos da home) traz o inglês no próprio
+ * elemento, em data-en. O português original é guardado em data-pt na primeira
+ * troca, para poder voltar.
+ */
+const applyInlineTranslations = (lang, root) => {
+    root.querySelectorAll('[data-en]').forEach((element) => {
+        if (element.dataset.pt === undefined) {
+            element.dataset.pt = element.textContent;
+        }
+        element.textContent = lang === 'en' ? element.dataset.en : element.dataset.pt;
+    });
+};
+
+/**
  * Aplica as traduções no documento (ou apenas em um trecho recém-renderizado).
  */
 export const applyTranslations = (lang = currentLang, root = document) => {
@@ -561,6 +581,7 @@ export const applyTranslations = (lang = currentLang, root = document) => {
     });
 
     updatePlaceholders(safeLang, root);
+    applyInlineTranslations(safeLang, root);
     document.documentElement.setAttribute('lang', safeLang === 'en' ? 'en' : 'pt-BR');
 };
 

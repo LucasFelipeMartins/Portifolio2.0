@@ -4,6 +4,9 @@
  *   npm run seed:projects              → insere os que faltam e atualiza os existentes
  *   npm run seed:projects -- --replace → apaga a coleção e insere só esta lista
  *   npm run seed:projects -- --dry-run → só mostra o que faria, sem gravar
+ *   npm run seed:projects -- --only-images → atualiza só o campo image dos
+ *                                            projetos que já existem (não mexe
+ *                                            em textos editados no Atlas)
  *
  * O casamento é feito por `title`: rodar duas vezes não duplica nada.
  */
@@ -20,7 +23,7 @@ const PROJECTS = [
         tags: ['Flutter', 'Dart', 'Node.js', 'Express', 'MongoDB', 'TMDB API'],
         category: 'fullstack',
         status: 'production',
-        image: '/assets/img/projects/cinematch.svg',
+        image: '/assets/img/projects/previews/cinematch.webp',
         repo_url: 'https://github.com/LucasFelipeMartins/CineMatch',
         live_url: 'https://cine-match-omega-five.vercel.app'
     },
@@ -42,7 +45,7 @@ const PROJECTS = [
         tags: ['React', 'TypeScript', 'Vite', 'Express', 'MongoDB', 'JWT'],
         category: 'fullstack',
         status: 'production',
-        image: '/assets/img/projects/gestorpro.svg',
+        image: '/assets/img/projects/previews/gestorpro.webp',
         repo_url: 'https://github.com/LucasFelipeMartins/GestoFinance',
         live_url: 'https://gesto-finance.vercel.app'
     },
@@ -86,7 +89,7 @@ const PROJECTS = [
         tags: ['Node.js', 'TypeScript', 'Express', 'HTML', 'CSS', 'Vercel'],
         category: 'fullstack',
         status: 'production',
-        image: '/assets/img/projects/grupo-norp.svg',
+        image: '/assets/img/projects/previews/grupo-norp.webp',
         repo_url: 'https://github.com/LucasFelipeMartins/ProjetoGermano',
         live_url: 'https://projeto-germano.vercel.app'
     },
@@ -128,9 +131,31 @@ const PROJECTS = [
 const flags = process.argv.slice(2);
 const shouldReplace = flags.includes('--replace');
 const isDryRun = flags.includes('--dry-run');
+const onlyImages = flags.includes('--only-images');
+
+/** Atualiza só a capa padrão (image) de projetos já existentes, casando por title. */
+const updateImagesOnly = async (existing) => {
+    let atualizados = 0;
+    for (const project of PROJECTS) {
+        const current = existing.find((item) => item.title === project.title);
+        if (!current) {
+            console.log(`   – ${project.title}: não está no banco, ignorado`);
+            continue;
+        }
+        if (current.image === project.image) {
+            continue;
+        }
+        console.log(`   • ${project.title}: ${current.image || '(sem imagem)'} → ${project.image}`);
+        if (!isDryRun) {
+            await Project.updateOne({ _id: current._id }, { $set: { image: project.image } });
+        }
+        atualizados += 1;
+    }
+    console.log(`\n${isDryRun ? '🔍 --dry-run: atualizaria' : '✅ Atualizada(s)'} ${atualizados} imagem(ns).`);
+};
 
 const listCurrent = async () => {
-    const existing = await Project.find().select('title category status').lean();
+    const existing = await Project.find().select('title category status image').lean();
     console.log(`\n📋 A coleção "${Project.collection.collectionName}" tem ${existing.length} projeto(s) hoje:`);
     existing.forEach((project) => console.log(`   • ${project.title}`));
     return existing;
@@ -145,6 +170,12 @@ const run = async () => {
     }
 
     const existing = await listCurrent();
+
+    if (onlyImages) {
+        console.log('\n🖼️  --only-images: atualizando só as capas.');
+        await updateImagesOnly(existing);
+        return;
+    }
 
     if (isDryRun) {
         console.log(`\n🔍 --dry-run: nada foi gravado.`);

@@ -27,9 +27,10 @@ app.set('views', path.join(__dirname, 'views'));
 const defaultJsonParser = express.json({ limit: '32kb' });
 
 app.use(cors(corsOptions));
-// As rotas de certificados recebem imagens no corpo e têm um parser próprio,
-// aplicado só depois da autenticação (ver routes/certificateRoutes.js).
-app.use((req, res, next) => (req.path.startsWith('/api/certificates')
+// As rotas que recebem imagens no corpo (certificados e capas de projeto) têm um
+// parser próprio, com limite maior, aplicado só depois da autenticação.
+const IMAGE_UPLOAD_ROUTES = /^\/api\/(certificates|(home-)?projects\/[^/]+\/image)(\/|$)/;
+app.use((req, res, next) => (IMAGE_UPLOAD_ROUTES.test(req.path)
     ? next()
     : defaultJsonParser(req, res, next)));
 app.use(express.static(path.join(__dirname, '..', 'frontend')));

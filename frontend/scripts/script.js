@@ -6,6 +6,8 @@ import { postsService } from '/services/postsService.js';
 import { booksService } from '/services/booksService.js';
 import { escapeHtml, safeUrl } from '/components/html.js';
 import { initCertificatesPage } from '/components/certificates.js';
+import { initAdminMode } from '/components/adminMode.js';
+import { enhanceProjectCovers } from '/components/projectImageAdmin.js';
 
 const MOBILE_QUERY = '(max-width: 768px)';
 
@@ -425,8 +427,11 @@ const loadProjects = async () => {
                         </a>`
             ].filter(Boolean).join('\n');
 
+            // Só projetos do banco (com id) podem trocar de capa no modo administrador.
+            const imageEndpoint = proj.id ? ` data-image-endpoint="/api/projects/${escapeHtml(encodeURIComponent(proj.id))}/image" data-has-upload="${proj.hasUploadedImage ? 'true' : 'false'}"` : '';
+
             const cardHTML = `
-                <div class="project-card-full reveal active" data-category="${escapeHtml(proj.category || 'all')}" data-status="${escapeHtml(proj.status || 'all')}">
+                <div class="project-card-full reveal active" data-category="${escapeHtml(proj.category || 'all')}" data-status="${escapeHtml(proj.status || 'all')}"${imageEndpoint}>
                     ${buildProjectPreview(proj, slug)}
                     <div class="project-info">
                         <h3>${escapeHtml(proj.title)}</h3>
@@ -441,6 +446,7 @@ const loadProjects = async () => {
         });
 
         translateWithin(projectsGrid);
+        enhanceProjectCovers(projectsGrid);
         setupProjectFilterEventListeners();
         applyProjectFilters();
     } catch (error) {
@@ -653,6 +659,7 @@ const loadBooks = async () => {
 };
 
 document.addEventListener('DOMContentLoaded', () => {
+    initAdminMode();
     initTranslations();
     initThemeToggle();
     initHeaderScroll();
@@ -660,6 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initMobileMenu();
     initScrollReveal();
     initExperienceAccordion();
+    enhanceProjectCovers();
     initShareButtons();
     initContactForm();
     loadProjects();

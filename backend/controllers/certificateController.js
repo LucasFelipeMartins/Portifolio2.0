@@ -1,4 +1,5 @@
 const certificateService = require('../services/certificateService');
+const { sendImage } = require('../utils/imageUpload');
 
 const getCertificates = async (req, res, next) => {
     try {
@@ -11,18 +12,7 @@ const getCertificates = async (req, res, next) => {
 
 const getCertificateImage = async (req, res, next) => {
     try {
-        const { data, contentType } = await certificateService.getCertificateImage(req.params.id);
-
-        // A URL da imagem carrega a versão (?v=updatedAt), então pode ficar em cache
-        // indefinidamente no navegador e na borda da Vercel.
-        res.set({
-            'Content-Type': contentType,
-            'Content-Length': String(data.length),
-            'Cache-Control': 'public, max-age=31536000, immutable',
-            'X-Content-Type-Options': 'nosniff',
-            'Content-Security-Policy': "default-src 'none'"
-        });
-        res.end(data);
+        sendImage(res, await certificateService.getCertificateImage(req.params.id));
     } catch (error) {
         next(error);
     }
