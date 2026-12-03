@@ -3,7 +3,11 @@ const { createImageService } = require('./imageService');
 
 const images = createImageService(certificateRepository, { basePath: '/api/certificates', notFoundMessage: 'Certificado não encontrado.' });
 
-const toIsoDate = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
+// Data inválida vinda do banco (ex.: texto livre num campo de data) vira vazio em vez de derrubar a página.
+const toIsoDate = (value) => {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
+};
 
 const toPublicCertificate = (doc) => ({
     id: String(doc._id),

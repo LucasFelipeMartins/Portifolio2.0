@@ -13,7 +13,7 @@ const upsertByFingerprint = ({ fingerprint, since, update, insert, source }) => 
         $setOnInsert: insert,
         ...(source ? { $addToSet: { 'metadata.sources': source } } : {})
     },
-    { upsert: true, new: true, setDefaultsOnInsert: true }
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true }
 );
 
 module.exports = {

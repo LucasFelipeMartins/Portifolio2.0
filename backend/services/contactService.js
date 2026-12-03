@@ -2,6 +2,13 @@ const { getTransporter } = require('../utils/emailClient');
 const config = require('../config/env');
 const { sanitizeString, sanitizeEmail } = require('../utils/security');
 const messageService = require('./messageService');
+const { ensureDatabase, DATABASE_UNAVAILABLE_MESSAGE } = require('../config/database');
+
+// Sem banco, desiste logo de salvar (o e-mail segue sozinho) em vez de esperar 10 s.
+const saveWhenDatabaseReady = async (data) => {
+    if (!(await ensureDatabase())) throw new Error(DATABASE_UNAVAILABLE_MESSAGE);
+    return messageService.saveMessage(data);
+};
 
 const buildValidationError = (message) => {
     const error = new Error(message);
@@ -74,7 +81,7 @@ const sendContactMessage = async ({ name, email, message, context = {} }) => {
     }
 
     const [saved, mailed] = await Promise.allSettled([
-        messageService.saveMessage({ name: safeName, email: safeEmail, message: safeMessage }),
+        saveWhenDatabaseReady({ name: safeName, email: safeEmail, message: safeMessage }),
         sendEmail({ safeName, safeEmail, safeMessage, context })
     ]);
 

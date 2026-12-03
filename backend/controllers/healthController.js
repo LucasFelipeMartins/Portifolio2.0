@@ -1,7 +1,10 @@
+const { getDatabaseState } = require('../config/database');
+
 const getHealth = (req, res) => {
     res.json({
         status: 'ok',
-        message: 'API do Portfólio está rodando! 🚀'
+        message: 'API do Portfólio está rodando! 🚀',
+        database: getDatabaseState()
     });
 };
 

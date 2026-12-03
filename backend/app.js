@@ -7,6 +7,7 @@ const errorHandler = require('./middlewares/errorHandler');
 const apiRoutes = require('./routes');
 const viewRoutes = require('./routes/viewRoutes');
 const pageContentService = require('./services/pageContentService');
+const { connectDatabase } = require('./config/database');
 
 const allowedOrigins = (process.env.CORS_ORIGINS || '')
     .split(',')
@@ -35,6 +36,12 @@ app.use((req, res, next) => (ADMIN_API.test(req.path)
     ? next()
     : defaultJsonParser(req, res, next)));
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
+// Se a conexão com o banco caiu no boot, qualquer visita dispara uma nova
+// tentativa (sem esperar por ela: a home tem conteúdo de reserva).
+app.use((req, res, next) => {
+    connectDatabase();
+    next();
+});
 app.use(analyticsMiddleware);
 app.use('/', viewRoutes);
 app.use('/api', apiRoutes);

@@ -12,6 +12,7 @@ const {
     clearSessionCookies
 } = require('../utils/adminSession');
 const { getClientIp } = require('../utils/requestUtils');
+const { requireDatabase } = require('../config/database');
 
 const router = Router();
 
@@ -102,10 +103,11 @@ router.get('/session', (req, res) => {
 /* ==================== DAQUI PARA BAIXO, SÓ COM SESSÃO ==================== */
 
 // O corpo pode trazer uma imagem em base64; só é lido depois da autenticação.
-router.use(adminAuth, json({ limit: '4mb' }), (req, res, next) => {
+// Login e sessão (acima) não dependem do banco; daqui para baixo, tudo depende.
+router.use(adminAuth, (req, res, next) => {
     res.set('Cache-Control', 'no-store');
     next();
-});
+}, requireDatabase, json({ limit: '4mb' }));
 
 router.get('/resources', (req, res) => res.json(adminService.describeResources()));
 

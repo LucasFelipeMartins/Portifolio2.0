@@ -24,7 +24,11 @@ const assertValidId = (id) => {
     }
 };
 
-const toIsoDate = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
+// Data inválida vinda do banco (ex.: texto livre num campo de data) vira vazio em vez de derrubar a página.
+const toIsoDate = (value) => {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
+};
 
 /** Valores do documento no formato que os campos do formulário esperam. */
 const toFormValues = (resource, doc) => Object.fromEntries(Object.entries(resource.fields).map(([name, def]) => {

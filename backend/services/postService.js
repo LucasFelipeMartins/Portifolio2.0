@@ -18,7 +18,11 @@ const findCategory = (value) => POST_CATEGORIES.find((category) => category.valu
 // Posts antigos não tinham o campo: sem ele, contam como publicados.
 const isPublished = (doc) => doc.published !== false;
 
-const toIsoDate = (value) => (value ? new Date(value).toISOString().slice(0, 10) : '');
+// Data inválida vinda do banco (ex.: texto livre num campo de data) vira vazio em vez de derrubar a página.
+const toIsoDate = (value) => {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
+};
 
 const formatLongDate = (value, locale = 'pt-BR') => (value
     ? new Date(value).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
