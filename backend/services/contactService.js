@@ -1,6 +1,7 @@
 const { getTransporter } = require('../utils/emailClient');
 const config = require('../config/env');
 const { sanitizeString, sanitizeEmail } = require('../utils/security');
+const messageService = require('./messageService');
 
 const buildValidationError = (message) => {
     const error = new Error(message);
@@ -8,27 +9,13 @@ const buildValidationError = (message) => {
     return error;
 };
 
-const sendContactMessage = async ({ name, email, message, context = {} }) => {
-    const safeName = sanitizeString(name, { maxLength: 80 });
-    const safeEmail = sanitizeEmail(email);
-    const safeMessage = sanitizeString(message, { maxLength: 2000, allowNewLines: true });
-
-    if (!safeName) {
-        throw buildValidationError('Nome é obrigatório.');
-    }
-
-    if (!safeMessage) {
-        throw buildValidationError('Mensagem é obrigatória.');
-    }
-
+const sendEmail = async ({ safeName, safeEmail, safeMessage, context }) => {
     const transporter = getTransporter();
     const recipient = config.email.recipient;
     const sender = config.email.from || config.email.user;
 
     if (!recipient) {
-        const error = new Error('Destinatário do formulário não configurado.');
-        error.statusCode = 500;
-        throw error;
+        throw new Error('Destinatário do formulário não configurado.');
     }
 
     const metadata = [];
@@ -52,7 +39,8 @@ const sendContactMessage = async ({ name, email, message, context = {} }) => {
         ${metadataHtml}
     `;
 
-    const mailOptions = {
+    console.info('📨 Enviando e-mail de contato', { to: recipient, replyTo: safeEmail });
+    await transporter.sendMail({
         from: sender,
         to: recipient,
         replyTo: safeEmail,
@@ -63,24 +51,48 @@ const sendContactMessage = async ({ name, email, message, context = {} }) => {
             'X-Contact-IP': context.ip || 'n/a',
             'X-Contact-UA': context.userAgent ? sanitizeString(context.userAgent, { maxLength: 256 }) : 'n/a'
         }
-    };
+    });
+    console.info('✅ E-mail de contato enviado com sucesso');
+};
 
-    try {
-        console.info('📨 Enviando e-mail de contato', {
-            to: recipient,
-            replyTo: safeEmail
-        });
-        await transporter.sendMail(mailOptions);
-        console.info('✅ E-mail de contato enviado com sucesso');
-    } catch (error) {
+/**
+ * A mensagem é guardada no banco (caixa de entrada do painel /admin) e enviada
+ * por e-mail ao mesmo tempo. Basta um dos dois dar certo para ela não se
+ * perder; só quando os dois falham quem escreveu recebe erro.
+ */
+const sendContactMessage = async ({ name, email, message, context = {} }) => {
+    const safeName = sanitizeString(name, { maxLength: 80 });
+    const safeEmail = sanitizeEmail(email);
+    const safeMessage = sanitizeString(message, { maxLength: 2000, allowNewLines: true });
+
+    if (!safeName) {
+        throw buildValidationError('Nome é obrigatório.');
+    }
+
+    if (!safeMessage) {
+        throw buildValidationError('Mensagem é obrigatória.');
+    }
+
+    const [saved, mailed] = await Promise.allSettled([
+        messageService.saveMessage({ name: safeName, email: safeEmail, message: safeMessage }),
+        sendEmail({ safeName, safeEmail, safeMessage, context })
+    ]);
+
+    if (saved.status === 'rejected') {
+        console.error('❌ Falha ao salvar a mensagem de contato no banco:', saved.reason?.message);
+    }
+    if (mailed.status === 'rejected') {
         console.error('❌ Falha ao enviar e-mail de contato:', {
-            message: error.message,
-            stack: error.stack
+            message: mailed.reason?.message,
+            stack: mailed.reason?.stack
         });
-        const mailError = new Error('Não foi possível enviar sua mensagem agora. Tente novamente em instantes.');
-        mailError.statusCode = 503;
-        mailError.cause = error;
-        throw mailError;
+    }
+
+    if (saved.status === 'rejected' && mailed.status === 'rejected') {
+        const error = new Error('Não foi possível enviar sua mensagem agora. Tente novamente em instantes.');
+        error.statusCode = 503;
+        error.cause = mailed.reason;
+        throw error;
     }
 };
 

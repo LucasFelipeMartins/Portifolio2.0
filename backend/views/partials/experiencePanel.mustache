@@ -1,7 +1,7 @@
 <div class="exp-header-title">
     <div>
-        <h3 data-i18n="{{titleKey}}">{{title}}</h3>
-        <p data-i18n="{{subtitleKey}}">{{subtitle}}</p>
+        <h3{{#titleEn}} data-en="{{titleEn}}"{{/titleEn}}>{{title}}</h3>
+        <p{{#subtitleEn}} data-en="{{subtitleEn}}"{{/subtitleEn}}>{{subtitle}}</p>
     </div>
     <i class="fa-solid fa-chevron-down"></i>
 </div>
@@ -9,7 +9,7 @@
 <div class="exp-details">
     <ul class="exp-bullets">
         {{#bullets}}
-        <li data-i18n="{{key}}">{{text}}</li>
+        <li{{#textEn}} data-en="{{textEn}}"{{/textEn}}>{{text}}</li>
         {{/bullets}}
     </ul>
     <div class="tags">

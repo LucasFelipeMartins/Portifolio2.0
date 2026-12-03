@@ -101,98 +101,60 @@ const stats = [
     { value: '7', i18nKey: 'stats_users', text: 'Aplicações no ar, entre trabalhos para clientes e estudos' }
 ];
 
-const experiences = [
-    {
-        isContentLeft: true,
-        title: 'Desenvolvedor Full Stack',
-        subtitle: 'Projetos para clientes · Freelancer',
-        titleKey: 'exp_1_title',
-        subtitleKey: 'exp_1_desc',
-        dateRange: '2026 - atual',
-        duration: 'Em andamento',
-        node: '<i class="fa-solid fa-briefcase" style="font-size: 0.9rem;"></i>',
-        hasDetails: true,
-        bullets: [
-            { key: 'exp_1_b1', text: 'Cardápio digital por QR Code com avaliações dos próprios clientes e painel administrativo para o dono do estabelecimento.' },
-            { key: 'exp_1_b2', text: 'Vitrine de produtos que fecha a venda pelo WhatsApp, com gestão de coleções, estoque e aviso de novidades.' },
-            { key: 'exp_1_b3', text: 'Site institucional do Grupo NORP, servido por um backend Express em TypeScript publicado como função serverless.' },
-            { key: 'exp_1_b4', text: 'Cada cliente roda a própria instalação, com banco de dados e credenciais isolados.' }
-        ],
-        tags: ['Next.js', 'TypeScript', 'Prisma', 'MongoDB', 'Tailwind', 'Vercel']
-    },
-    {
-        isContentRight: true,
-        title: 'Desenvolvedor Full Stack',
-        subtitle: 'EMCOMP · Empresa Júnior do IF Sudeste MG',
-        titleKey: 'exp_2_title',
-        subtitleKey: 'exp_2_desc',
-        dateRange: '2025 - atual',
-        duration: 'Em andamento',
-        node: '<i class="fa-solid fa-code" style="font-size: 0.9rem;"></i>',
-        hasDetails: true,
-        bullets: [
-            { key: 'exp_2_b1', text: 'Loja virtual de roupas com foco na experiência do usuário e na gestão completa do sistema.' },
-            { key: 'exp_2_b2', text: 'Front-end em React.js com TailwindCSS, entregando uma interface responsiva e moderna.' },
-            { key: 'exp_2_b3', text: 'APIs REST em Node.js e Adonis, integradas ao banco PostgreSQL.' },
-            { key: 'exp_2_b4', text: 'Cadastro de clientes, login, carrinho de compras e filtros por categoria, preço e tamanho.' }
-        ],
-        tags: ['React.js', 'TailwindCSS', 'Node.js', 'Adonis', 'PostgreSQL']
-    },
-    {
-        isContentLeft: true,
-        title: 'Engenharia de Software',
-        subtitle: 'TCC · Plataforma Ryse (saúde, nutrição e treino)',
-        titleKey: 'exp_3_title',
-        subtitleKey: 'exp_3_desc',
-        dateRange: '2026 - atual',
-        duration: 'Em andamento',
-        node: '<i class="fa-solid fa-diagram-project" style="font-size: 0.9rem;"></i>',
-        hasDetails: true,
-        bullets: [
-            { key: 'exp_3_b1', text: 'Modelagem de uma plataforma que unifica exames médicos, planos nutricionais e fichas de treino.' },
-            { key: 'exp_3_b2', text: 'Diagramas de classes, casos de uso, atividades, máquina de estados e implantação.' },
-            { key: 'exp_3_b3', text: 'Arquitetura híbrida: um motor de regras de IA gera a pré-análise e o profissional humano valida.' },
-            { key: 'exp_3_b4', text: 'Protótipos de interface e relatórios de estimativa de esforço e tamanho do software.' }
-        ],
-        tags: ['UML', 'Arquitetura de Software', 'UI/UX', 'Métricas de Software']
-    },
-    {
-        isContentRight: true,
-        title: 'Desenvolvedor Full Stack',
-        subtitle: 'Ateliê Artesanal · Freelancer',
-        titleKey: 'exp_4_title',
-        subtitleKey: 'exp_4_desc',
-        dateRange: '2025 - atual',
-        duration: 'Em andamento',
-        node: '<span style="font-size: 0.62rem;">ateliê</span>',
-        hasDetails: true,
-        bullets: [
-            { key: 'exp_4_b1', text: 'Loja virtual para um ateliê de produtos artesanais, com catálogo e página de produto.' },
-            { key: 'exp_4_b2', text: 'Renderização no servidor com Express e Mustache, sobre TypeScript.' },
-            { key: 'exp_4_b3', text: 'Modelagem dos dados de produtos, pedidos e clientes em MongoDB.' },
-            { key: 'exp_4_b4', text: 'Identidade visual personalizada, seguindo a marca do ateliê.' }
-        ],
-        tags: ['TypeScript', 'Node.js', 'Express', 'Mustache', 'MongoDB']
-    },
-    {
-        isContentLeft: true,
-        title: 'Desenvolvedor Front-end',
-        subtitle: 'Formação B7Web · Projetos práticos',
-        titleKey: 'exp_5_title',
-        subtitleKey: 'exp_5_desc',
-        dateRange: '2025',
-        duration: 'Concluído',
-        node: '<span style="font-size: 0.7rem;">B7</span>',
-        hasDetails: true,
-        bullets: [
-            { key: 'exp_5_b1', text: 'Página de uma hamburgueria moderna, responsiva em desktop, tablet e mobile.' },
-            { key: 'exp_5_b2', text: 'Cadastro com validação de campos e mensagens de erro em tempo real.' },
-            { key: 'exp_5_b3', text: 'Plataforma de blog com funcionalidades sociais: postar, remover, seguir e deixar de seguir.' },
-            { key: 'exp_5_b4', text: 'Back-end em PHP e Laravel com autenticação, permissões de acesso e controle de sessões.' }
-        ],
-        tags: ['HTML', 'CSS', 'JavaScript', 'React.js', 'PHP', 'Laravel', 'MySQL']
-    }
-];
+/* ==================== HOME: CONTEÚDO DO BANCO ==================== */
+
+// Reservas locais: aparecem quando a coleção está vazia ou o banco não
+// respondeu. São também o que o botão "Importar conteúdo atual" do painel grava.
+const fallbackExperiences = require('../data/experiences');
+const fallbackRecommendations = require('../data/recommendations');
+
+const pickList = (fromDatabase, fallback) => (Array.isArray(fromDatabase) && fromDatabase.length ? fromDatabase : fallback);
+
+const toExperienceView = (item, index) => {
+    const bullets = Array.isArray(item.bullets) ? item.bullets : [];
+    const bulletsEn = Array.isArray(item.bullets_en) ? item.bullets_en : [];
+    const tags = Array.isArray(item.tags) ? item.tags : [];
+    const nodeText = item.nodeIcon ? '' : (item.nodeText || '');
+
+    return {
+        isContentLeft: index % 2 === 0,
+        isContentRight: index % 2 === 1,
+        title: item.title,
+        titleEn: item.title_en || '',
+        subtitle: item.subtitle,
+        subtitleEn: item.subtitle_en || '',
+        dateRange: item.dateRange,
+        dateRangeEn: item.dateRange_en || '',
+        duration: item.duration || '',
+        durationEn: item.duration_en || '',
+        // Sem ícone nem texto, o círculo da linha do tempo mostra uma maleta.
+        nodeIcon: item.nodeIcon || (nodeText ? '' : 'fa-solid fa-briefcase'),
+        nodeText,
+        nodeTextSize: nodeText.length > 3 ? '0.62rem' : '0.7rem',
+        hasDetails: bullets.length > 0 || tags.length > 0,
+        bullets: bullets.map((text, bulletIndex) => ({ text, textEn: bulletsEn[bulletIndex] || '' })),
+        tags
+    };
+};
+
+const AVATAR_CLASSES = { secondary: 'recom-avatar-secondary', pink: 'recom-avatar-pink' };
+
+const initialsOf = (name = '') => {
+    const words = String(name).trim().split(/\s+/).filter(Boolean);
+    if (!words.length) return '?';
+    if (words.length === 1) return words[0].slice(0, 2).toUpperCase();
+    return `${words[0][0]}${words[words.length - 1][0]}`.toUpperCase();
+};
+
+const toRecommendationView = (item) => ({
+    name: item.name,
+    initials: item.initials || initialsOf(item.name),
+    avatarClass: AVATAR_CLASSES[item.color] || '',
+    role: item.role || '',
+    roleEn: item.role_en || '',
+    text: item.text,
+    textEn: item.text_en || ''
+});
 
 /**
  * Lista local da seção "Projetos em Destaque". Só aparece quando a coleção
@@ -255,20 +217,18 @@ const contactPage = {
     subtitle: 'Tem um projeto em mente, uma vaga ou só quer trocar uma ideia sobre código? Manda uma mensagem que eu respondo o quanto antes.'
 };
 
-const postPage = {
-    backLabel: 'Voltar para o Blog',
-    title: 'Seu projeto realmente precisava de Next.js?',
-    date: '28 de fevereiro de 2026',
-    readTime: '3 min de leitura',
-    shareLabel: 'Compartilhar este post'
-};
 
-const getHomeViewModel = (homeProjects = null) => createBaseLayout('Lucas Felipe Martins — Desenvolvedor Full Stack', 'home', {
+/**
+ * Cada lista vem do banco; null ou vazia, a home usa o conteúdo local.
+ */
+const getHomeViewModel = ({ homeProjects = null, experiences = null, recommendations = null } = {}) => createBaseLayout('Lucas Felipe Martins — Desenvolvedor Full Stack', 'home', {
     pageDescription: 'Desenvolvedor Full Stack em Rio Pomba (MG). Aplicações web de ponta a ponta com Node.js, React, Next.js e TypeScript.',
     hero: getHeroContent(),
     stats,
-    experiences,
-    featuredProjects: getFeaturedProjects(homeProjects)
+    experiences: pickList(experiences, fallbackExperiences).map(toExperienceView),
+    recommendations: pickList(recommendations, fallbackRecommendations).map(toRecommendationView),
+    featuredProjects: getFeaturedProjects(homeProjects),
+    footerAdminLink: true
 });
 
 const getProjectsViewModel = () => createBaseLayout('Projetos | Lucas Felipe Martins', 'projects', {
@@ -292,9 +252,33 @@ const getBlogViewModel = () => createBaseLayout('Blog | Lucas Felipe Martins', '
     blogPage
 });
 
-const getPostViewModel = () => createBaseLayout('Seu projeto precisava de Next.js? | Blog', 'blog', {
-    pageDescription: 'Por que tantos times estão migrando de Next.js para TanStack — e o que isso diz sobre escolher framework antes de pensar em arquitetura.',
-    postPage
+/** Página /blog/<slug>. `post` vem de postService.getPostPage. */
+const getPostViewModel = (post) => createBaseLayout(`${post.title} | Blog`, 'blog', {
+    pageDescription: post.description,
+    ...(post.cover ? { socialImage: /^https?:/i.test(post.cover) ? post.cover : `${siteUrl}${post.cover}` } : {}),
+    post: {
+        ...post,
+        hasEn: Boolean(post.htmlEn),
+        hasToc: post.toc.length > 0,
+        hasTocEn: post.tocEn.length > 0,
+        tags: post.tags
+    }
+});
+
+const getNotFoundViewModel = ({ title, message, code = '404', i18nTitle = 'notfound_title', i18nMessage = 'notfound_text' } = {}) => createBaseLayout('Página não encontrada | Lucas Felipe Martins', '', {
+    pageDescription: '',
+    notFound: {
+        code,
+        title: title || 'Página não encontrada',
+        message: message || 'O endereço pode ter mudado ou o conteúdo foi removido.',
+        i18nTitle,
+        i18nMessage
+    }
+});
+
+const getAdminViewModel = () => createBaseLayout('Painel | Lucas Felipe Martins', '', {
+    pageDescription: '',
+    extraHead: '<meta name="robots" content="noindex, nofollow">'
 });
 
 const getContactViewModel = () => createBaseLayout('Contato | Lucas Felipe Martins', 'contact', {
@@ -313,5 +297,7 @@ module.exports = {
     getBooksViewModel,
     getBlogViewModel,
     getPostViewModel,
-    getContactViewModel
+    getContactViewModel,
+    getNotFoundViewModel,
+    getAdminViewModel
 };

@@ -1,12 +1,5 @@
 const mongoose = require('mongoose');
-
-// A imagem fica no próprio documento: na Vercel o disco da função é efêmero, então
-// um arquivo salvo em frontend/assets sumiria no próximo cold start.
-const CertificateImageSchema = new mongoose.Schema({
-    data: { type: Buffer, required: true },
-    contentType: { type: String, required: true },
-    size: { type: Number, required: true }
-}, { _id: false });
+const UploadedImageSchema = require('./uploadedImageSchema');
 
 const CertificateSchema = new mongoose.Schema({
     title: { type: String, required: true },
@@ -15,7 +8,7 @@ const CertificateSchema = new mongoose.Schema({
     code: { type: String },
     issuedAt: { type: Date, required: true },
     url: { type: String },
-    image: { type: CertificateImageSchema, required: true }
+    image: { type: UploadedImageSchema, required: true }
 }, { timestamps: true });
 
 module.exports = mongoose.model('Certificate', CertificateSchema, 'certificates');

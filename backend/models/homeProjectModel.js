@@ -1,5 +1,5 @@
 const mongoose = require('mongoose');
-const ProjectImageSchema = require('./projectImageSchema');
+const UploadedImageSchema = require('./uploadedImageSchema');
 
 /**
  * "Projetos home": os cards da seção "Projetos em Destaque" da página inicial.
@@ -15,7 +15,7 @@ const HomeProjectSchema = new mongoose.Schema({
     description_en: { type: String },
     tags: [{ type: String }],
     image: { type: String },
-    screenshot: { type: ProjectImageSchema },
+    screenshot: { type: UploadedImageSchema },
     repo_url: { type: String },
     live_url: { type: String },
     order: { type: Number, default: 0 }

@@ -1,17 +1,11 @@
 const { Router } = require('express');
 const projectController = require('../controllers/projectController');
 const projectService = require('../services/projectService');
-const { mountProjectImageRoutes } = require('./projectImageRoutes');
+const { mountImageRoute } = require('./imageRoutes');
 
 const router = Router();
 
 router.get('/', projectController.getProjects);
-
-mountProjectImageRoutes(router, {
-    name: 'Projects',
-    getImage: projectService.getProjectImage,
-    setImage: projectService.setProjectImage,
-    clearImage: projectService.clearProjectImage
-});
+mountImageRoute(router, projectService.getProjectImage);
 
 module.exports = router;

@@ -54,23 +54,17 @@
                     <div class="timeline-panel left-panel content-panel">
                         {{> experiencePanel}}
                     </div>
-                    <div class="timeline-node">
-                        {{{node}}}
-                    </div>
+                    {{> experienceNode}}
                     <div class="timeline-panel right-panel date-panel">
-                        <h4 class="timeline-date">{{dateRange}}</h4>
-                        <span class="timeline-duration">{{duration}}</span>
+                        {{> experienceDate}}
                     </div>
                     {{/isContentLeft}}
 
                     {{#isContentRight}}
                     <div class="timeline-panel left-panel date-panel text-right">
-                        <h4 class="timeline-date">{{dateRange}}</h4>
-                        <span class="timeline-duration">{{duration}}</span>
+                        {{> experienceDate}}
                     </div>
-                    <div class="timeline-node">
-                        {{{node}}}
-                    </div>
+                    {{> experienceNode}}
                     <div class="timeline-panel right-panel content-panel">
                         {{> experiencePanel}}
                     </div>
@@ -234,37 +228,20 @@
         <section id="recomendacoes" class="reveal">
             <h2 class="section-title" data-i18n="rec_title">Recomendações</h2>
             <div class="recom-grid">
+                {{#recommendations}}
                 <div class="recom-card card-animated">
                     <div class="recom-header">
-                        <div class="recom-avatar">FJ</div>
+                        <div class="recom-avatar {{avatarClass}}" aria-hidden="true">{{initials}}</div>
                         <div>
-                            <h4>Felipe Justino</h4>
+                            <h4>{{name}}</h4>
+                            {{#role}}
+                            <p class="recom-role"{{#roleEn}} data-en="{{roleEn}}"{{/roleEn}}>{{role}}</p>
+                            {{/role}}
                         </div>
                     </div>
-                    <p class="recom-text" data-i18n="rec_1">“Ótimo profissional, muito capacitado e prestativo. Foi um privilégio poder ter contado com você durante o  desenvolvimento de projetos na EMCOMP - Empresa Junior do IF Sudeste MG - Campus Rio Pomba.”</p>
+                    <p class="recom-text"{{#textEn}} data-en="“{{textEn}}”"{{/textEn}}>“{{text}}”</p>
                 </div>
-
-                <div class="recom-card card-animated">
-                    <div class="recom-header">
-                        <div class="recom-avatar recom-avatar-secondary">SM</div>
-                        <div>
-                            <h4>Simone</h4>
-                        </div>
-                    </div>
-                    <p class="recom-text" data-i18n="rec_2">“Excelente profissional! Muito atencioso e dedicado, entendeu perfeitamente o que eu precisava para o meu ateliê. O resultado ficou lindo e superou minhas expectativas. Recomendo muito!”
-                    </p>
-                </div>
-
-                <div class="recom-card card-animated">
-                    <div class="recom-header">
-                        <div class="recom-avatar recom-avatar-pink">GB</div>
-                        <div>
-                            <h4>Gilberto</h4>
-                        </div>
-                    </div>
-                    <p class="recom-text" data-i18n="rec_3">“Excelente profissional! Desde o início foi muito atencioso e entendeu perfeitamente a proposta da minha hamburgueria. Me ajudou em todo o processo, sempre disponível e com ótimas ideias. O resultado ficou incrível, superou minhas expectativas. Recomendo com certeza!”
-</p>
-                </div>
+                {{/recommendations}}
             </div>
         </section>
 

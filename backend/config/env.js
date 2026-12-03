@@ -39,8 +39,12 @@ const config = {
         }
     },
     admin: {
-        // Chave das rotas que cadastram e removem certificados.
-        token: (process.env.ADMIN_TOKEN || '').trim()
+        // Login da página /admin. A senha fica só como hash (npm run admin:hash-password).
+        username: (process.env.ADMIN_USER || '').trim(),
+        passwordHash: (process.env.ADMIN_PASSWORD_HASH || '').trim(),
+        // Opcional: sem ela, a sessão é assinada com uma chave derivada do hash da senha.
+        sessionSecret: (process.env.ADMIN_SESSION_SECRET || '').trim(),
+        sessionHours: parseInt(process.env.ADMIN_SESSION_HOURS ?? '12', 10) || 12
     },
     analytics: {
         rateLimit: {
@@ -78,10 +82,10 @@ if (!config.security.captcha.siteKey || !config.security.captcha.secretKey) {
     console.warn('⚠️  RECAPTCHA_SITE_KEY ou RECAPTCHA_SECRET_KEY não foram definidos. O formulário de contato permanecerá bloqueado.');
 }
 
-if (!config.admin.token) {
-    console.warn('⚠️  ADMIN_TOKEN não foi definido. O cadastro de certificados ficará desativado.');
-} else if (config.admin.token.length < 16) {
-    console.warn('⚠️  ADMIN_TOKEN tem menos de 16 caracteres. Use uma chave longa e aleatória.');
+if (!config.admin.username || !config.admin.passwordHash) {
+    console.warn('⚠️  ADMIN_USER ou ADMIN_PASSWORD_HASH não foram definidos. A página /admin ficará desativada.');
+} else if (!config.admin.passwordHash.startsWith('scrypt:')) {
+    console.warn('⚠️  ADMIN_PASSWORD_HASH não está no formato esperado. Gere o valor com npm run admin:hash-password.');
 }
 
 module.exports = config;

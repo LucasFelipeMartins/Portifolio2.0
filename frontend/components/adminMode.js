@@ -1,65 +1,43 @@
 /**
- * Modo administrador, compartilhado por home, projetos e certificados.
- * Abrir qualquer página com ?admin liga o modo; ele continua ligado nesta aba
- * (sessionStorage) até clicar em "Sair". A chave nunca sai do navegador a não
- * ser no cabeçalho Authorization das rotas que gravam no banco.
+ * Ferramentas de administrador nas páginas públicas (trocar capas de projeto,
+ * cadastrar e remover certificados). Aparecem sozinhas para quem entrou na
+ * página /admin com usuário e senha: o login grava o cookie admin_hint, que só
+ * serve de aviso. Quem decide se pode gravar é a sessão no servidor (cookie
+ * HttpOnly), conferida em cada requisição.
  */
-const FLAG_KEY = 'adminMode';
-const KEY_KEY = 'adminKey';
-
-const session = {
-    get: (key) => {
-        try {
-            return sessionStorage.getItem(key) || '';
-        } catch (error) {
-            return '';
-        }
-    },
-    set: (key, value) => {
-        try {
-            if (value) sessionStorage.setItem(key, value);
-            else sessionStorage.removeItem(key);
-        } catch (error) {
-            /* sessionStorage indisponível: vale só enquanto a página estiver aberta */
-        }
-    }
-};
+const HINT_COOKIE = /(?:^|;\s*)admin_hint=1(?:;|$)/;
 
 let adminActive = false;
 
 export const isAdmin = () => adminActive;
 
-export const getAdminKey = () => document.getElementById('admin-key')?.value.trim() || '';
+/** Sessão expirada (401): some com as ferramentas e leva de volta ao login. */
+export const handleAdminAuthError = (error) => {
+    if (error?.status !== 401) return false;
+    if (window.confirm('Sua sessão de administrador expirou. Entrar de novo agora?')) {
+        window.location.href = '/admin';
+    }
+    return true;
+};
 
-export const focusAdminKey = () => document.getElementById('admin-key')?.focus();
-
-export const authHeaders = () => ({ headers: { Authorization: `Bearer ${getAdminKey()}` } });
+const logout = async () => {
+    try {
+        await fetch('/api/admin/logout', { method: 'POST', credentials: 'same-origin' });
+    } finally {
+        window.location.reload();
+    }
+};
 
 export const initAdminMode = () => {
-    if (new URLSearchParams(window.location.search).has('admin')) {
-        session.set(FLAG_KEY, '1');
-    }
-
-    adminActive = session.get(FLAG_KEY) === '1';
+    adminActive = HINT_COOKIE.test(document.cookie);
 
     const bar = document.getElementById('admin-bar');
-    const keyInput = document.getElementById('admin-key');
-    if (!bar || !keyInput) return adminActive;
+    if (bar) bar.hidden = !adminActive;
+    document.body.classList.toggle('admin-active', adminActive && Boolean(bar));
 
-    bar.hidden = !adminActive;
-    document.body.classList.toggle('admin-active', adminActive);
-    if (!adminActive) return false;
+    if (adminActive) {
+        document.getElementById('admin-exit')?.addEventListener('click', logout);
+    }
 
-    keyInput.value = session.get(KEY_KEY);
-    keyInput.addEventListener('input', () => session.set(KEY_KEY, keyInput.value.trim()));
-
-    document.getElementById('admin-exit')?.addEventListener('click', () => {
-        session.set(FLAG_KEY, '');
-        session.set(KEY_KEY, '');
-        const url = new URL(window.location.href);
-        url.searchParams.delete('admin');
-        window.location.replace(url.toString());
-    });
-
-    return true;
+    return adminActive;
 };

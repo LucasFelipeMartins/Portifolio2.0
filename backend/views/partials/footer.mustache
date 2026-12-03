@@ -15,5 +15,10 @@
     </div>
     <div class="copyright">
         <span data-i18n="footer_copy">{{footer.copy}}</span>
+        {{#footerAdminLink}}
+        <a href="/admin" class="footer-admin-link" rel="nofollow">
+            <i class="fa-solid fa-lock" aria-hidden="true"></i> <span data-i18n="footer_admin">Página administrador</span>
+        </a>
+        {{/footerAdminLink}}
     </div>
 </footer>

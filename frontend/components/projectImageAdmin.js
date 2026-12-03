@@ -1,20 +1,20 @@
 import { t } from '/components/i18n.js';
 import { apiClient } from '/services/apiClient.js';
-import { isAdmin, getAdminKey, focusAdminKey, authHeaders } from '/components/adminMode.js';
+import { isAdmin, handleAdminAuthError } from '/components/adminMode.js';
 import { compressImage, ACCEPTED_IMAGE_TYPES } from '/components/imageCompress.js';
 
 /**
- * No modo administrador, cada card com data-image-endpoint (projetos da home e
- * da página de projetos vindos do banco) ganha botões para trocar a capa ou
- * voltar para a imagem padrão.
+ * Para quem está logado no painel /admin, cada card com data-image-endpoint
+ * (projetos da home e da página de projetos) ganha botões para trocar a capa
+ * ou voltar para a imagem padrão, sem sair da página.
  */
 
-const toApiPath = (endpoint) => endpoint.replace(/^\/api/, '');
+// /api/projects/<id>/image (rota pública da imagem) → /admin/projects/<id>/image
+const toAdminPath = (endpoint) => endpoint.replace(/^\/api/, '/admin');
 
 const describeError = (error) => {
     if (error.message === 'image_too_large' || error.status === 413) return t('cert_err_image_large', 'A imagem é grande demais.');
     if (error.message === 'invalid_image') return t('cert_err_image_invalid', 'Use uma imagem JPG, PNG ou WebP.');
-    if (error.status === 401) return t('cert_err_auth', 'Chave de administrador inválida.');
     if (error.status === 503) return t('cert_err_disabled', 'O cadastro está desativado.');
     if (error.status === 400 || error.status === 404 || error.status === 429) return error.message;
     return t('cert_err_generic', 'Não foi possível salvar. Tente novamente.');
@@ -52,13 +52,6 @@ const setCoverImage = (card, url) => {
 
 const setBusy = (card, busy) => card.querySelector('.cover-admin')?.classList.toggle('is-busy', busy);
 
-const ensureKey = () => {
-    if (getAdminKey()) return true;
-    alert(t('cert_err_key', 'Informe a chave de administrador.'));
-    focusAdminKey();
-    return false;
-};
-
 const renderControls = (card) => {
     const cover = findCover(card);
     if (!cover || cover.querySelector('.cover-admin')) return;
@@ -76,34 +69,38 @@ const renderControls = (card) => {
         </div>`);
 };
 
+const reportError = (error) => {
+    if (!handleAdminAuthError(error)) alert(describeError(error));
+};
+
 const uploadCover = async (card, file) => {
-    if (!file || !ensureKey()) return;
+    if (!file) return;
 
     setBusy(card, true);
     try {
         const image = await compressImage(file);
-        const result = await apiClient.put(toApiPath(card.dataset.imageEndpoint), { image }, authHeaders());
+        const result = await apiClient.put(toAdminPath(card.dataset.imageEndpoint), { image });
         setCoverImage(card, result.image);
         card.dataset.hasUpload = 'true';
         card.querySelector('[data-cover-action="reset"]').hidden = false;
     } catch (error) {
-        alert(describeError(error));
+        reportError(error);
     } finally {
         setBusy(card, false);
     }
 };
 
 const resetCover = async (card) => {
-    if (!ensureKey() || !window.confirm(t('proj_cover_reset_confirm', 'Remover a imagem enviada e voltar para a capa padrão?'))) return;
+    if (!window.confirm(t('proj_cover_reset_confirm', 'Remover a imagem enviada e voltar para a capa padrão?'))) return;
 
     setBusy(card, true);
     try {
-        const result = await apiClient.delete(toApiPath(card.dataset.imageEndpoint), authHeaders());
+        const result = await apiClient.delete(toAdminPath(card.dataset.imageEndpoint));
         setCoverImage(card, result.image);
         card.dataset.hasUpload = 'false';
         card.querySelector('[data-cover-action="reset"]').hidden = true;
     } catch (error) {
-        alert(describeError(error));
+        reportError(error);
     } finally {
         setBusy(card, false);
     }
@@ -129,8 +126,7 @@ export const enhanceProjectCovers = (root = document) => {
         if (!card) return;
 
         if (button.dataset.coverAction === 'upload') {
-            // Pede a chave antes de abrir o seletor, e não depois de escolher o arquivo.
-            if (ensureKey()) card.querySelector('.cover-admin input[type="file"]')?.click();
+            card.querySelector('.cover-admin input[type="file"]')?.click();
         } else {
             resetCover(card);
         }

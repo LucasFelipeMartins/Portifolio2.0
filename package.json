@@ -7,7 +7,8 @@
     "start": "node backend/server.js",
     "dev": "node --watch backend/server.js",
     "seed:projects": "node backend/scripts/seedProjects.js",
-    "seed:home-projects": "node backend/scripts/seedHomeProjects.js"
+    "seed:home-projects": "node backend/scripts/seedHomeProjects.js",
+    "admin:hash-password": "node backend/scripts/hashPassword.js"
   },
   "keywords": [
     "portfolio",

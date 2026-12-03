@@ -1,31 +1,55 @@
-const crypto = require('crypto');
-const config = require('../config/env');
+const { isAdminConfigured, readSessionFromRequest, clearSessionCookies } = require('../utils/adminSession');
 
-// Os dois lados viram hashes de mesmo tamanho para a comparação ser em tempo
-// constante: timingSafeEqual exige buffers do mesmo comprimento.
-const digest = (value) => crypto.createHash('sha256').update(String(value)).digest();
-
-const readBearerToken = (req) => {
-    const header = req.headers?.authorization || '';
-    return header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-};
+const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 
 /**
- * Protege as rotas que alteram conteúdo (cadastro e remoção de certificados).
- * Sem ADMIN_TOKEN no servidor, elas ficam desligadas em vez de abertas.
+ * O cookie de sessão é SameSite=Strict, então outro site não consegue usá-lo.
+ * Como segunda barreira, quem grava precisa vir da mesma origem: o navegador
+ * sempre manda o cabeçalho Origin em POST, PUT, PATCH e DELETE.
+ */
+const isSameOrigin = (req) => {
+    if (SAFE_METHODS.has(req.method)) return true;
+
+    const origin = req.headers?.origin;
+    if (!origin) return true;
+
+    try {
+        const host = req.headers['x-forwarded-host'] || req.headers.host;
+        return new URL(origin).host === host;
+    } catch (error) {
+        return false;
+    }
+};
+
+const sendNotConfigured = (res) => res.status(503).json({
+    error: 'Área administrativa desativada: defina ADMIN_USER e ADMIN_PASSWORD_HASH no servidor.'
+});
+
+/**
+ * Protege tudo o que grava no banco: o painel /admin e as ferramentas de
+ * administrador das páginas públicas. Exige a sessão aberta pelo login.
  */
 const adminAuth = (req, res, next) => {
-    const expected = config.admin.token;
-    if (!expected) {
-        return res.status(503).json({ error: 'Área administrativa desativada: defina ADMIN_TOKEN no servidor.' });
+    if (!isAdminConfigured()) {
+        return sendNotConfigured(res);
     }
 
-    const token = readBearerToken(req);
-    if (!token || !crypto.timingSafeEqual(digest(token), digest(expected))) {
-        return res.status(401).json({ error: 'Chave de administrador inválida.' });
+    if (!isSameOrigin(req)) {
+        return res.status(403).json({ error: 'Origem não permitida.' });
     }
 
+    const session = readSessionFromRequest(req);
+    if (!session) {
+        // Apaga também o aviso das páginas públicas, que senão continuariam
+        // mostrando botões que não funcionam mais.
+        clearSessionCookies(req, res);
+        return res.status(401).json({ error: 'Sua sessão expirou. Entre de novo na página de administrador.' });
+    }
+
+    req.admin = session;
     next();
 };
 
 module.exports = adminAuth;
+module.exports.isSameOrigin = isSameOrigin;
+module.exports.sendNotConfigured = sendNotConfigured;

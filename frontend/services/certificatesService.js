@@ -1,8 +1,8 @@
 import { apiClient } from './apiClient.js';
-import { authHeaders } from '../components/adminMode.js';
 
 export const certificatesService = {
     fetchAll: () => apiClient.get('/certificates'),
-    create: (certificate) => apiClient.post('/certificates', certificate, authHeaders()),
-    remove: (id) => apiClient.delete(`/certificates/${encodeURIComponent(id)}`, authHeaders())
+    // Cadastro e remoção passam pelo painel: exigem a sessão do login /admin.
+    create: ({ image, ...certificate }) => apiClient.post('/admin/certificates', { ...certificate, upload: image }),
+    remove: (id) => apiClient.delete(`/admin/certificates/${encodeURIComponent(id)}`)
 };

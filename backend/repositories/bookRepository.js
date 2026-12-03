@@ -1,7 +1,4 @@
 const Book = require('../models/bookModel');
+const { createCrudRepository } = require('./crudRepository');
 
-const findAll = () => Book.find().sort({ createdAt: -1 });
-
-module.exports = {
-    findAll
-};
+module.exports = createCrudRepository(Book, { sort: { createdAt: -1 }, imageField: 'cover' });

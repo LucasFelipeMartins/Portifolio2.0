@@ -1,18 +1,20 @@
-<!-- Modo administrador: aparece só depois de abrir qualquer página com ?admin na URL.
-     As rotas que gravam no banco exigem a chave ADMIN_TOKEN. -->
+<!-- Ferramentas de administrador nas páginas públicas: aparecem só para quem
+     entrou na página /admin com usuário e senha (cookie admin_hint). Quem
+     decide se pode gravar é sempre a sessão no servidor. -->
 <section class="admin-bar" id="admin-bar" hidden>
     <div class="admin-bar-info">
         <i class="fa-solid fa-lock"></i>
         <span data-i18n="cert_admin_mode">Modo administrador</span>
     </div>
     <div class="admin-bar-actions">
-        <label class="visually-hidden" for="admin-key" data-i18n="cert_admin_key">Chave de administrador</label>
-        <input type="password" id="admin-key" class="form-control" placeholder="Chave de administrador" data-i18n-placeholder="cert_admin_key" autocomplete="current-password">
         {{#adminBar.canAddCertificate}}
         <button type="button" class="btn btn-solid" id="cert-add-btn">
             <i class="fa-solid fa-plus"></i> <span data-i18n="cert_add">Adicionar certificado</span>
         </button>
         {{/adminBar.canAddCertificate}}
+        <a href="/admin" class="btn btn-outline">
+            <i class="fa-solid fa-gauge-high"></i> <span data-i18n="admin_panel">Painel</span>
+        </a>
         <button type="button" class="btn btn-outline" id="admin-exit">
             <span data-i18n="cert_admin_exit">Sair</span>
         </button>

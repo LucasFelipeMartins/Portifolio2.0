@@ -437,7 +437,7 @@ const loadProjects = async () => {
                         <h3>${escapeHtml(proj.title)}</h3>
                         ${proj.date ? `<span class="project-date">${escapeHtml(proj.date)}</span>` : ''}
                         <div class="tags" style="margin-bottom: 15px; display: flex; gap: 5px; flex-wrap: wrap;">${tagsHTML}</div>
-                        <p class="project-desc">${escapeHtml(proj.description)}</p>
+                        <p class="project-desc"${enAttr(proj.description_en)}>${escapeHtml(proj.description)}</p>
                         <div class="project-links">${linksHTML}</div>
                     </div>
                 </div>`;
@@ -452,6 +452,154 @@ const loadProjects = async () => {
     } catch (error) {
         projectsGrid.innerHTML = `<p style="grid-column: 1/-1; text-align: center; color: #ff4444;">Erro na API: ${escapeHtml(error.message)}</p>`;
     }
+};
+
+const BLOG_CATEGORIES = [
+    { value: 'dica', label: 'Dica' },
+    { value: 'novidade', label: 'Novidade' },
+    { value: 'curiosidade', label: 'Curiosidade' }
+];
+
+const blogState = {
+    posts: [],
+    category: 'all'
+};
+
+/** Atributo data-en só quando existe tradução (senão o texto sumiria em inglês). */
+const enAttr = (value) => (value ? ` data-en="${escapeHtml(value)}"` : '');
+
+const dateLocale = () => (getLanguage() === 'en' ? 'en-US' : 'pt-BR');
+
+// publishedAt chega como AAAA-MM-DD; em UTC para não voltar um dia no Brasil.
+const formatIsoDate = (iso, options = { day: 'numeric', month: 'short', year: 'numeric' }) => {
+    const date = new Date(`${iso}T00:00:00Z`);
+    return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString(dateLocale(), { ...options, timeZone: 'UTC' });
+};
+
+const postDateLabel = (post) => (post.publishedAt && formatIsoDate(post.publishedAt))
+    || post.date
+    || t('blog_no_date', 'Data não informada');
+
+const categoryBadge = (category) => {
+    const info = BLOG_CATEGORIES.find((item) => item.value === category);
+    if (!info) return '';
+    return `<span class="post-category post-category-${info.value}" data-i18n="blog_cat_${info.value}">${escapeHtml(t(`blog_cat_${info.value}`, info.label))}</span>`;
+};
+
+const postLinkAttrs = (post) => {
+    const href = safeUrl(post.href) || '#';
+    return post.external ? `href="${href}" target="_blank" rel="noopener noreferrer"` : `href="${href}"`;
+};
+
+const readTimeLabel = (post) => (post.readMinutes ? `${post.readMinutes} min` : (post.read_time || '3 min'));
+
+const renderBlogCard = (post) => {
+    const tagsHTML = (post.tags || []).map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join('');
+    const cover = safeUrl(post.cover);
+
+    return `
+        <article class="blog-card reveal active" data-id="${escapeHtml(post.id)}" data-category="${escapeHtml(post.category || '')}" data-external="${post.external ? 'true' : 'false'}">
+            <a ${postLinkAttrs(post)} class="blog-card-link">
+                ${cover ? `<div class="blog-card-cover"><img src="${cover}" alt="" loading="lazy"></div>` : ''}
+                <div class="blog-meta">
+                    ${categoryBadge(post.category)}
+                    <span class="blog-date"><i class="fa-regular fa-calendar"></i> ${escapeHtml(postDateLabel(post))}</span>
+                </div>
+                <h2 class="blog-title"${enAttr(post.title_en)}>${escapeHtml(post.title)}</h2>
+                <p class="blog-desc"${enAttr(post.description_en)}>${escapeHtml(post.description)}</p>
+                <div class="blog-footer-meta">
+                    <div class="tags">${tagsHTML}</div>
+                    <div class="blog-stats">
+                        <span><i class="fa-regular fa-clock"></i> ${escapeHtml(readTimeLabel(post))}</span>
+                        <span class="view-count"><i class="fa-regular fa-eye"></i> ${escapeHtml(post.views || 0)}</span>
+                    </div>
+                </div>
+            </a>
+        </article>`;
+};
+
+const renderBlogFilters = () => {
+    const filters = document.getElementById('blog-filters');
+    if (!filters) return;
+
+    const used = BLOG_CATEGORIES.filter((category) => blogState.posts.some((post) => post.category === category.value));
+    // Com uma categoria só (ou nenhuma), filtrar não ajuda.
+    filters.hidden = used.length < 2;
+    if (filters.hidden) {
+        blogState.category = 'all';
+        return;
+    }
+
+    if (blogState.category !== 'all' && !used.some((category) => category.value === blogState.category)) {
+        blogState.category = 'all';
+    }
+
+    const pill = (value, key, label) => `
+        <button type="button" class="filter-pill${blogState.category === value ? ' active' : ''}" data-blog-filter="${value}" aria-pressed="${blogState.category === value}">
+            <span data-i18n="${key}">${escapeHtml(t(key, label))}</span>
+        </button>`;
+
+    filters.innerHTML = `<div class="filter-pills">${pill('all', 'blog_cat_all', 'Todos')}${used.map((category) => pill(category.value, `blog_cat_${category.value}`, category.label)).join('')}</div>`;
+};
+
+const renderBlogList = () => {
+    const blogContainer = document.getElementById('blog-container');
+    if (!blogContainer) return;
+
+    renderBlogFilters();
+
+    const visible = blogState.category === 'all'
+        ? blogState.posts
+        : blogState.posts.filter((post) => post.category === blogState.category);
+
+    blogContainer.innerHTML = visible.map(renderBlogCard).join('');
+    translateWithin(blogContainer);
+};
+
+const renderHomeLatestPost = (homeLatestPost) => {
+    const latest = blogState.posts[0];
+    if (!latest) return;
+
+    homeLatestPost.innerHTML = `
+        <div class="blog-meta">
+            ${categoryBadge(latest.category)}
+            <span class="exp-date">${escapeHtml(postDateLabel(latest))}</span>
+        </div>
+        <h3 style="font-size: 1.1rem; color: var(--text-light);"${enAttr(latest.title_en)}>${escapeHtml(latest.title)}</h3>
+        <a ${postLinkAttrs(latest)} class="btn-link-project">
+            <span data-i18n="blog_read">Ler post</span> <i class="fa-solid fa-arrow-right"></i>
+        </a>
+    `;
+    translateWithin(homeLatestPost);
+};
+
+let blogListenersReady = false;
+
+const setupBlogListeners = () => {
+    if (blogListenersReady) return;
+    blogListenersReady = true;
+
+    document.addEventListener('click', (event) => {
+        const pill = event.target.closest('[data-blog-filter]');
+        if (pill) {
+            event.preventDefault();
+            blogState.category = pill.dataset.blogFilter || 'all';
+            renderBlogList();
+            return;
+        }
+
+        // Posts com página própria contam a visita na página; os externos, aqui.
+        const card = event.target.closest('.blog-card[data-external="true"]');
+        if (card?.dataset.id) postsService.incrementView(card.dataset.id);
+    });
+
+    // Datas e filtros são montados em JavaScript: refaz no idioma novo.
+    document.addEventListener('languagechange', () => {
+        if (!blogState.posts.length) return;
+        renderBlogList();
+        const homeLatestPost = document.getElementById('home-latest-post');
+        if (homeLatestPost) renderHomeLatestPost(homeLatestPost);
+    });
 };
 
 const loadBlogPosts = async () => {
@@ -472,12 +620,9 @@ const loadBlogPosts = async () => {
         }
 
         const posts = await postsService.fetchAll();
+        blogState.posts = Array.isArray(posts) ? posts : [];
 
-        if (blogContainer) {
-            blogContainer.innerHTML = '';
-        }
-
-        if (!posts.length) {
+        if (!blogState.posts.length) {
             if (blogContainer) {
                 blogContainer.innerHTML = `<p style="text-align: center; color: var(--text-muted);">${escapeHtml(t('blog_empty', 'Página em construção...'))}</p>`;
             }
@@ -485,62 +630,66 @@ const loadBlogPosts = async () => {
             return;
         }
 
-        if (homeLatestPost) {
-            const latest = posts[0];
-            const displayDate = latest.date || t('blog_no_date', 'Data não informada');
-            homeLatestPost.innerHTML = `
-                <h3 style="font-size: 1.1rem; color: var(--text-light);">${escapeHtml(latest.title)}</h3>
-                <p class="exp-date">${escapeHtml(displayDate)}</p>
-                <a href="${safeUrl(latest.url) || '#'}" class="btn-link-project" target="_blank" rel="noopener noreferrer">
-                    <span data-i18n="blog_read">Ler post</span> <i class="fa-solid fa-arrow-right"></i>
-                </a>
-            `;
-            translateWithin(homeLatestPost);
-        }
-
-        if (blogContainer) {
-            posts.forEach((post) => {
-                const displayDate = post.date || t('blog_no_date', 'Data não informada');
-                const tagsHTML = (post.tags || []).map((tag) => `<span class="tag">${escapeHtml(tag)}</span>`).join('');
-
-                const postHTML = `
-                    <article class="blog-card reveal active" data-id="${escapeHtml(post._id)}">
-                        <a href="${safeUrl(post.url) || '#'}" class="blog-card-link">
-                            <div class="blog-meta">
-                                <span class="blog-date"><i class="fa-regular fa-calendar"></i> ${escapeHtml(displayDate)}</span>
-                            </div>
-                            <h2 class="blog-title">${escapeHtml(post.title)}</h2>
-                            <p class="blog-desc">${escapeHtml(post.description)}</p>
-                            <div class="blog-footer-meta">
-                                <div class="tags">${tagsHTML}</div>
-                                <div class="blog-stats">
-                                    <span><i class="fa-regular fa-clock"></i> ${escapeHtml(post.read_time || '3 min')}</span>
-                                    <span class="view-count"><i class="fa-regular fa-eye"></i> ${escapeHtml(post.views || 0)}</span>
-                                </div>
-                            </div>
-                        </a>
-                    </article>
-                `;
-
-                blogContainer.insertAdjacentHTML('beforeend', postHTML);
-            });
-
-            translateWithin(blogContainer);
-
-            blogContainer.querySelectorAll('.blog-card-link').forEach((link) => {
-                link.addEventListener('click', function () {
-                    const card = this.closest('.blog-card');
-                    const postId = card?.getAttribute('data-id');
-                    if (!postId) return;
-
-                    postsService.incrementView(postId);
-                });
-            });
-        }
+        setupBlogListeners();
+        if (homeLatestPost) renderHomeLatestPost(homeLatestPost);
+        renderBlogList();
     } catch (error) {
         console.error('Erro ao carregar blog:', error);
+        if (blogContainer) {
+            blogContainer.innerHTML = `<p style="text-align: center; color: var(--text-muted);">${escapeHtml(t('blog_error', 'Não foi possível carregar os posts agora.'))}</p>`;
+        }
         renderHomeEmptyState();
     }
+};
+
+/**
+ * Página /blog/<slug>: o servidor manda o texto nos dois idiomas e aqui só
+ * mostramos o certo. A visita conta uma vez por sessão.
+ */
+const initPostPage = () => {
+    const article = document.getElementById('post-article');
+    if (!article) return;
+
+    const syncLanguage = () => {
+        const lang = getLanguage();
+        // Cada grupo (texto, sumário) troca só se tiver a versão no idioma escolhido.
+        const groups = new Map();
+        document.querySelectorAll('[data-lang-content]').forEach((element) => {
+            const parent = element.parentElement;
+            if (!groups.has(parent)) groups.set(parent, []);
+            groups.get(parent).push(element);
+        });
+
+        groups.forEach((elements) => {
+            const target = elements.some((element) => element.dataset.langContent === lang) ? lang : 'pt';
+            elements.forEach((element) => {
+                element.hidden = element.dataset.langContent !== target;
+            });
+        });
+
+        document.querySelectorAll('[data-date]').forEach((element) => {
+            const label = formatIsoDate(element.dataset.date, { day: 'numeric', month: 'long', year: 'numeric' });
+            if (label) element.textContent = label;
+        });
+    };
+
+    syncLanguage();
+    document.addEventListener('languagechange', syncLanguage);
+
+    const postId = article.dataset.postId;
+    if (!postId) return;
+
+    const storageKey = `post-viewed-${postId}`;
+    try {
+        if (sessionStorage.getItem(storageKey)) return;
+        sessionStorage.setItem(storageKey, '1');
+    } catch (error) {
+        /* sessionStorage indisponível: conta a visita mesmo assim */
+    }
+
+    postsService.incrementView(postId);
+    const counter = document.getElementById('post-views');
+    if (counter) counter.textContent = String((Number.parseInt(counter.textContent, 10) || 0) + 1);
 };
 
 const initBookFilters = () => {
@@ -669,6 +818,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initExperienceAccordion();
     enhanceProjectCovers();
     initShareButtons();
+    initPostPage();
     initContactForm();
     loadProjects();
     loadBlogPosts();

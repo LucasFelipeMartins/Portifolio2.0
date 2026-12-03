@@ -1,0 +1,177 @@
+/**
+ * Projetos da página /projetos. Conteúdo de `npm run seed:projects` e do botão
+ * "Importar conteúdo atual" do painel /admin (que só insere os que faltam).
+ */
+module.exports = [
+    {
+        title: "CineMatch",
+        description: "Um \"Tinder de filmes\" para decidir o que assistir sem discussão. Duas pessoas ou um grupo de até dez entram na mesma sala, deslizam os filmes e o app mostra no que todo mundo concordou. Conta própria por pessoa, sala com código de seis letras e QR Code, votação no ritmo de cada um e match na hora. App em Flutter para Android, iOS e web, com servidor Express fazendo a ponte com a API do TMDB.",
+        date: "2026",
+        tags: [
+            "Flutter",
+            "Dart",
+            "Node.js",
+            "Express",
+            "MongoDB",
+            "TMDB API"
+        ],
+        category: "fullstack",
+        status: "production",
+        image: "/assets/img/projects/previews/cinematch.webp",
+        repo_url: "https://github.com/LucasFelipeMartins/CineMatch",
+        live_url: "https://cine-match-omega-five.vercel.app"
+    },
+    {
+        title: "Cardápio Digital com Avaliações",
+        description: "Cardápio por QR Code para hamburguerias, com notas de 0 a 10 dadas pelos próprios clientes. Quem senta na mesa aponta a câmera e vê foto, ingredientes, preço e a média de quem já comeu o lanche. O dono acompanha os pratos e as avaliações por um painel administrativo, e cada estabelecimento roda a própria instalação, com banco e senha isolados.",
+        date: "2026",
+        tags: [
+            "Next.js",
+            "TypeScript",
+            "Prisma",
+            "MongoDB",
+            "Tailwind",
+            "Vercel Blob"
+        ],
+        category: "fullstack",
+        status: "production",
+        image: "/assets/img/projects/cardapio-digital.svg",
+        repo_url: "https://github.com/LucasFelipeMartins/Sistema-Avaliacao",
+        live_url: "https://sistema-avaliacao-nu.vercel.app"
+    },
+    {
+        title: "GestorPro",
+        description: "Plataforma de gestão de clientes e tarefas pensada para dar visão rápida da operação: cadastro, edição e remoção, prioridades, status e conclusão em poucos cliques. API em Express com autenticação JWT, Helmet e rate limit; front em React com Vite e TanStack Query, empacotado também como aplicativo Android via Capacitor.",
+        date: "2026",
+        tags: [
+            "React",
+            "TypeScript",
+            "Vite",
+            "Express",
+            "MongoDB",
+            "JWT"
+        ],
+        category: "fullstack",
+        status: "production",
+        image: "/assets/img/projects/previews/gestorpro.webp",
+        repo_url: "https://github.com/LucasFelipeMartins/GestoFinance",
+        live_url: "https://gesto-finance.vercel.app"
+    },
+    {
+        title: "Vitrine da Vendedora",
+        description: "Vitrine de produtos que fecha a venda pelo WhatsApp: a cliente abre o link, vê foto, coleção, preço e estoque e chama a vendedora com o nome do produto já escrito na mensagem. Quem quiser deixa o contato para ser avisado quando chegar novidade das coleções que acompanha. Painel próprio para cadastrar coleções, produtos e estoque.",
+        date: "2026",
+        tags: [
+            "Next.js",
+            "TypeScript",
+            "Prisma",
+            "MongoDB",
+            "Tailwind"
+        ],
+        category: "fullstack",
+        status: "production",
+        image: "/assets/img/projects/vitrine-vendedora.svg",
+        repo_url: "https://github.com/LucasFelipeMartins/Pagina-Vendedora",
+        live_url: "https://pagina-vendedora.vercel.app"
+    },
+    {
+        title: "E-commerce de Roupas — EMCOMP",
+        description: "Loja virtual de roupas construída na EMCOMP, a empresa júnior do IF Sudeste MG, com foco na experiência de compra e na gestão completa do sistema. Front-end em React.js com TailwindCSS e APIs REST em Node.js com Adonis sobre PostgreSQL, cobrindo cadastro de clientes, login, carrinho e filtros por categoria, preço e tamanho.",
+        date: "2025 - 2026",
+        tags: [
+            "React.js",
+            "TailwindCSS",
+            "Node.js",
+            "Adonis",
+            "PostgreSQL"
+        ],
+        category: "fullstack",
+        status: "progress",
+        image: "/assets/img/projects/emcomp.svg",
+        repo_url: "",
+        live_url: ""
+    },
+    {
+        title: "Plataforma Ryse (TCC)",
+        description: "Trabalho de conclusão de curso: uma plataforma que unifica gestão de exames médicos, planos nutricionais e fichas de treino. O diferencial arquitetural é a gestão híbrida — um motor de regras de IA gera a pré-análise e o profissional humano valida. Esta etapa entregou a modelagem completa: diagramas de classes, casos de uso, atividades, máquina de estados e implantação, além dos protótipos de interface e das métricas de esforço.",
+        date: "2026",
+        tags: [
+            "UML",
+            "Arquitetura de Software",
+            "UI/UX",
+            "Métricas de Software"
+        ],
+        category: "fullstack",
+        status: "progress",
+        image: "/assets/img/projects/ryse.svg",
+        repo_url: "https://github.com/LucasFelipeMartins/Projeto-Ryse",
+        live_url: "https://projeto-ryse.vercel.app"
+    },
+    {
+        title: "Grupo NORP",
+        description: "Site institucional do Grupo NORP, com carrossel de logos no hero, cards das empresas do grupo e seção sobre a história do cliente. O front estático é servido por um backend Express escrito em TypeScript, publicado como função serverless na Vercel.",
+        date: "2026",
+        tags: [
+            "Node.js",
+            "TypeScript",
+            "Express",
+            "HTML",
+            "CSS",
+            "Vercel"
+        ],
+        category: "fullstack",
+        status: "production",
+        image: "/assets/img/projects/previews/grupo-norp.webp",
+        repo_url: "https://github.com/LucasFelipeMartins/ProjetoGermano",
+        live_url: "https://projeto-germano.vercel.app"
+    },
+    {
+        title: "Projeto Ateliê",
+        description: "Loja virtual para um ateliê de produtos artesanais, com catálogo, página de produto e a base para gestão de clientes e pedidos. Renderização no servidor com Express e Mustache sobre TypeScript, dados em MongoDB e identidade visual feita sob medida para a marca do ateliê.",
+        date: "2025 - 2026",
+        tags: [
+            "TypeScript",
+            "Node.js",
+            "Express",
+            "Mustache",
+            "MongoDB"
+        ],
+        category: "fullstack",
+        status: "progress",
+        image: "/assets/img/projects/atelie.svg",
+        repo_url: "https://github.com/LucasFelipeMartins/Projeto-Atelie",
+        live_url: ""
+    },
+    {
+        title: "Hamburgueria B7Web",
+        description: "Página de uma hamburgueria moderna, com layout responsivo em desktop, tablet e mobile, e página de cadastro com validação de campos obrigatórios, tamanho mínimo e mensagens de erro em tempo real. Projeto da formação B7Web, focado nos fundamentos de HTML, CSS e JavaScript.",
+        date: "2025",
+        tags: [
+            "HTML",
+            "CSS",
+            "JavaScript"
+        ],
+        category: "frontend",
+        status: "finished",
+        image: "/assets/img/projects/b7burguer.svg",
+        repo_url: "https://github.com/LucasFelipeMartins/Projeto-B7BURGUER",
+        live_url: ""
+    },
+    {
+        title: "Portfólio 2.0",
+        description: "Este portfólio. Aplicação Node.js com Express e Mustache renderizando as páginas no servidor, API REST própria para projetos, livros, posts e contato, formulário protegido por reCAPTCHA e rate limit, e uma fila de analytics que registra as visitas sem travar a resposta.",
+        date: "2026",
+        tags: [
+            "Node.js",
+            "Express",
+            "Mustache",
+            "MongoDB",
+            "JavaScript"
+        ],
+        category: "backend",
+        status: "production",
+        image: "/assets/img/projects/portfolio.svg",
+        repo_url: "https://github.com/LucasFelipeMartins/Portifolio2.0",
+        live_url: ""
+    }
+];

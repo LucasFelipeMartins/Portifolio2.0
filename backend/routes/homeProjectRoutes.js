@@ -1,6 +1,6 @@
 const { Router } = require('express');
 const homeProjectService = require('../services/homeProjectService');
-const { mountProjectImageRoutes } = require('./projectImageRoutes');
+const { mountImageRoute } = require('./imageRoutes');
 
 const router = Router();
 
@@ -12,11 +12,6 @@ router.get('/', async (req, res, next) => {
     }
 });
 
-mountProjectImageRoutes(router, {
-    name: 'ProjetosHome',
-    getImage: homeProjectService.getHomeProjectImage,
-    setImage: homeProjectService.setHomeProjectImage,
-    clearImage: homeProjectService.clearHomeProjectImage
-});
+mountImageRoute(router, homeProjectService.getHomeProjectImage);
 
 module.exports = router;

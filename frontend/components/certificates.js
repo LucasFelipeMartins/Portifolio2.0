@@ -1,7 +1,7 @@
 import { getLanguage, t } from '/components/i18n.js';
 import { escapeHtml, safeUrl } from '/components/html.js';
 import { certificatesService } from '/services/certificatesService.js';
-import { isAdmin, getAdminKey, focusAdminKey } from '/components/adminMode.js';
+import { isAdmin, handleAdminAuthError } from '/components/adminMode.js';
 import { compressImage } from '/components/imageCompress.js';
 
 const state = {
@@ -273,7 +273,7 @@ const handleImageFile = async (file) => {
 };
 
 const describeApiError = (error) => {
-    if (error.status === 401) return t('cert_err_auth', 'Chave de administrador inválida.');
+    if (error.status === 401) return t('cert_err_auth', 'Sua sessão expirou. Entre de novo na página de administrador.');
     if (error.status === 503) return t('cert_err_disabled', 'O cadastro está desativado.');
     if (error.status === 413) return t('cert_err_image_large', 'A imagem é grande demais.');
     if (error.status === 400 || error.status === 429) return error.message;
@@ -334,8 +334,6 @@ const initForm = () => {
             image: state.imageDataUrl
         };
 
-        const adminKey = getAdminKey();
-        if (!adminKey) return showFeedback(t('cert_err_key', 'Informe a chave de administrador.'));
         if (!payload.image) return showFeedback(t('cert_err_image_required', 'Escolha a imagem do certificado.'));
         if (!payload.title || !payload.subject || !payload.issuer || !payload.issuedAt) {
             return showFeedback(t('cert_err_required', 'Preencha os campos obrigatórios.'));
@@ -366,13 +364,6 @@ const deleteCertificate = async (id) => {
     const certificate = state.certificates.find((item) => item.id === id);
     if (!certificate) return;
 
-    const adminKey = getAdminKey();
-    if (!adminKey) {
-        alert(t('cert_err_key', 'Informe a chave de administrador.'));
-        focusAdminKey();
-        return;
-    }
-
     const question = t('cert_delete_confirm', 'Remover o certificado "{title}"?').replace('{title}', certificate.title);
     if (!window.confirm(question)) return;
 
@@ -380,7 +371,7 @@ const deleteCertificate = async (id) => {
         await certificatesService.remove(id);
         await loadCertificates();
     } catch (error) {
-        alert(describeApiError(error));
+        if (!handleAdminAuthError(error)) alert(describeApiError(error));
     }
 };
 

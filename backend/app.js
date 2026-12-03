@@ -6,6 +6,7 @@ const analyticsMiddleware = require('./middlewares/analyticsMiddleware');
 const errorHandler = require('./middlewares/errorHandler');
 const apiRoutes = require('./routes');
 const viewRoutes = require('./routes/viewRoutes');
+const pageContentService = require('./services/pageContentService');
 
 const allowedOrigins = (process.env.CORS_ORIGINS || '')
     .split(',')
@@ -27,16 +28,25 @@ app.set('views', path.join(__dirname, 'views'));
 const defaultJsonParser = express.json({ limit: '32kb' });
 
 app.use(cors(corsOptions));
-// As rotas que recebem imagens no corpo (certificados e capas de projeto) têm um
-// parser próprio, com limite maior, aplicado só depois da autenticação.
-const IMAGE_UPLOAD_ROUTES = /^\/api\/(certificates|(home-)?projects\/[^/]+\/image)(\/|$)/;
-app.use((req, res, next) => (IMAGE_UPLOAD_ROUTES.test(req.path)
+// O painel /admin tem parser próprio, com limite maior (o corpo pode trazer uma
+// imagem em base64), aplicado só depois de conferir a sessão.
+const ADMIN_API = /^\/api\/admin(\/|$)/;
+app.use((req, res, next) => (ADMIN_API.test(req.path)
     ? next()
     : defaultJsonParser(req, res, next)));
 app.use(express.static(path.join(__dirname, '..', 'frontend')));
 app.use(analyticsMiddleware);
 app.use('/', viewRoutes);
 app.use('/api', apiRoutes);
+
+// Nada respondeu: JSON para a API, página 404 para o resto.
+app.use((req, res) => {
+    if (req.path.startsWith('/api/') || req.method !== 'GET') {
+        return res.status(404).json({ error: 'Rota não encontrada.' });
+    }
+    res.status(404).render('404', pageContentService.getNotFoundViewModel());
+});
+
 app.use(errorHandler);
 
 module.exports = app;
