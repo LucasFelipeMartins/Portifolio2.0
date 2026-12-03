@@ -1,6 +1,8 @@
+const path = require('path');
 const dotenv = require('dotenv');
 
-dotenv.config();
+// Caminho fixo: o .env da raiz do projeto vale mesmo se o servidor for iniciado de outra pasta.
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
 
 const fallbackSender = process.env.EMAIL_FROM || process.env.EMAIL_FROM_ADDRESS || process.env.EMAIL_USER || 'Portfolio <mailtrap@demomailtrap.com>';
 const fallbackRecipient = process.env.CONTACT_EMAIL || process.env.EMAIL_TO || process.env.EMAIL_USER;
